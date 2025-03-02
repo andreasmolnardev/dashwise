@@ -81,6 +81,19 @@
     min-width: 12rem;
     flex-direction: column;
     border-radius: 12px;
+    overflow: hidden;
+}
+
+#appearance .gallery .item:hover{
+    background-color: var(--surface-color-glass);
+}
+
+#appearance .gallery .item.current{
+    outline: 2px solid var(--accent-color);
+}
+
+#appearance .gallery .item img{
+    height: 100%;
 }
 
 #appearance .picture-frame i{

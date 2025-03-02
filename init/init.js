@@ -1,6 +1,7 @@
 import { changeConfig } from "../config/change-config.js";
 import { getPageInfo } from "../move-to-backend/link-preview.js";
 import { showActiveTab } from "../settings/tab-controls.js";
+import { changeWallpaper } from "../settings/wallpaper.js";
 import { displayTime } from "../widgets/clock.js";
 
 export function init(config) {
@@ -37,6 +38,11 @@ export function init(config) {
             `)
     })
 
+    //set background 
+
+    document.body.style.backgroundImage = "url(" + config.appearanceSettings.backgroundUrl + ")";
+    document.getElementById("current-wallpaper-settings").src = config.appearanceSettings.backgroundUrl
+
     //display time
     setInterval(() => { displayTime(config.localSettings.timeFormat) }, 250);
 
@@ -47,6 +53,12 @@ export function init(config) {
             showActiveTab();
         })
     });
+
+    const changeWallpaperUrl = document.querySelector(".picture-frame.link.item")
+
+    changeWallpaperUrl.addEventListener("click", () => {
+        changeWallpaper(prompt("Enter the new wallpaper's URL."))
+    })
 
     const addLinkPage = document.querySelector(".add-link-page")
 
@@ -193,6 +205,7 @@ export function init(config) {
             linkAddBtn.disabled = false;
         }
     }) 
+
 
     linkAddBtn.addEventListener('click', () => {
         if (newLinkUrl.value && linkIconUrl.value && linkDetailTitle.value && addLinkGroupSelect.value) {
