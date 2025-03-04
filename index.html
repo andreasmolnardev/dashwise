@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="./style.css">
     <link rel="stylesheet" href="./style/settings.css">
     <link rel="stylesheet" href="./style/add-link-page.css">
+    <link rel="stylesheet" href="./style/select-chip-page.css">
     <link rel="stylesheet" href="./style/widgets/widgets.css">
     <link rel="stylesheet" href="https://cdn.fluenticon.com/icon.min.css" />
 </head>
@@ -28,9 +29,17 @@
         </div>
         <main class="container item includes-gap vertical">
             <div class="info-bar">
-                <div class="chip"></div>
+                <div class="chip">
+                    <span class="change-chip edit-page hidden">
+                        <i class="vf-ic_fluent_arrow_sync_circle_24_filled"></i>
+                    </span>
+                </div>
                 <div class="clock" id="time-now"> 12:38 </div>
-                <div class="chip"></div>
+                <div class="chip">
+                    <span class="change-chip edit-page hidden">
+                        <i class="vf-ic_fluent_arrow_sync_circle_24_filled"></i>
+                    </span>
+                </div>
             </div>
             <label class="search-bar glass center surface">
                 <span><i class="vf-ic_fluent_search_24_filled"></i></span>
@@ -68,7 +77,8 @@
         </div>
         <footer>by andreasmolnardev</footer>
     </div>
-    <div class="settings glass">
+
+    <div class="settings item glass">
         <h1>Settings</h1>
         <span>Hit Escape on your keyboard to exit Settings</span>
         <div class="settings-tabs">
@@ -132,7 +142,8 @@
             <div class="item advanced" id="advanced"></div>
         </div>
     </div>
-    <div class="add-link-page glass center">
+
+    <div class="add-link-page item glass center">
         <div class="content includes-gap vertical">
             <h2>Add a link</h2>
             <div class="url-bar input-wrapper includes-gap glass">
@@ -184,7 +195,7 @@
                         <i class="vf-ic_fluent_image_globe_24_filled"></i>
                         <input type="text" id="new-link-icon-url">
                     </div>
-                    <div  class="input-wrapper glass includes-gap">
+                    <div class="input-wrapper glass includes-gap">
                         <i class="vf-ic_fluent_folder_24_filled"></i>
                         <select name="linkgroup-select" id="linkgroup-select">
                         </select>
@@ -206,6 +217,81 @@
             </section>
         </div>
     </div>
+
+    <div class="select-chip-page item glass">
+        <h2 class="select">Select a panel</h2>
+        <div class="panels grid select">
+            <h3>Date</h3>
+            <label class="wrapper" for="date-simple-panel">
+                <input type="radio" name="panel" id="date-simple-panel">
+                <div class="month-day-words date item glass">
+                    <p>March 03</p>
+                </div>
+                <p class="description">Default</p>
+            </label>
+            <label class="wrapper" for="date-dense-panel">
+                <input type="radio" name="panel" id="date-dense-panel">
+                <div class="including-weekday date item glass">
+                    <p>Mon, Mar 3</p>
+                </div>
+                <p class="description">Includes Weekday</p>
+            </label>
+            <label class="wrapper" for="date-full-panel">
+                <input type="radio" name="panel" id="date-full-panel">
+                <div class="including-weekday-full date item glass">
+                    <p>Monday, March 3</p>
+                </div>
+                <p class="description">Words.</p>
+            </label>
+            <label class="wrapper" for="date-numberic-panel">
+                <input type="radio" name="panel" id="date-numberic-panel">
+                <div class="num-year-words date item glass">
+                    <p>12/3/2025</p>
+                </div>
+                <p class="description">Numbers.</p>
+            </label>
+            
+            <h3>Weather</h3>
+            <label class="wrapper" for="weather-temp-panel">
+                <input type="radio" name="panel" id="weather-temp-panel">
+                <div class="weather temp-simple item glass includes-gap">
+                    <i class="vf-ic_fluent_weather_sunny_24_filled"></i>
+                    <p>14°C</p>
+                </div>
+                <p class="description">Temp</p>
+            </label>
+            <label class="wrapper" for="weather-temp-city-panel">
+                <input type="radio" name="panel" id="weather-temp-city-panel">
+                <div class="weather temp item glass includes-gap">
+                    <i class="vf-ic_fluent_weather_sunny_24_filled"></i>
+                    <p>14°C in London</p>
+                </div>
+                <p class="description">Temperature and City Name</p>
+            </label>
+            <label class="wrapper" for="weather-comment-panel">
+                <input type="radio" name="panel" id="weather-comment-panel">
+                <div class="brief weather item glass includes-gap">
+                    <i class="vf-ic_fluent_weather_sunny_24_filled"></i>
+                    <p>Sunny day ahead</p>
+                </div>
+                <p class="description">Comment</p>
+            </label>
+
+
+
+        </div>
+        <h2 class="customize">Customize your panel</h2>
+        <div class="customize-panel-grid customize">
+            <div class="center">
+                <div class="preview" id="preview">
+                </div>
+                <div class="edit"></div>
+                <div class="tools"><button>Cancel</button><button disabled="disabled">Add to dashboard</button></div>
+          
+            </div>
+       </div>
+    </div>
+
     <script src="./script.js" type="module"></script>
 </body>
 

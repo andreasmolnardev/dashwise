@@ -1,0 +1,45 @@
+.select-chip-page .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+
+.select-chip-page .grid h3 {
+    grid-column: 1 / -1;
+}
+
+
+.select-chip-page .grid .wrapper :is(.item, p) {
+    justify-self: center;
+    padding-block: 5px;
+}
+
+.select-chip-page .grid .wrapper:hover>p {
+    color: var(--accent-color);
+}
+
+
+.select-chip-page :is(.grid .item, .preview .preview-panel .item) {
+    padding: 10px;
+    border-radius: 5px;
+    background-color: var(--surface-color);
+}
+
+.select-chip-page.item:not(.customize) .customize {
+    display: none;
+}
+
+.select-chip-page.item.customize :is(.grid, h2:not(.customize)) {
+    display: none;
+}
+
+.preview .preview-panel {
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.preview .preview-panel.active {
+    opacity: 1;
+    transform: scale(1);
+}

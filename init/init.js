@@ -1,5 +1,6 @@
 import { changeConfig } from "../config/change-config.js";
 import { getPageInfo } from "../move-to-backend/link-preview.js";
+import { openPanelForm } from "../panels/panel-form.js";
 import { showActiveTab } from "../settings/tab-controls.js";
 import { changeWallpaper } from "../settings/wallpaper.js";
 import { displayTime } from "../widgets/clock.js";
@@ -222,5 +223,22 @@ export function init(config) {
         }
     })
 
+
+    //change panel page
+    const changePanelSpans = document.querySelectorAll(".change-chip.edit-page")
+
+    Array.from(changePanelSpans).forEach(span => {
+        span.addEventListener('click', () => {
+            document.querySelector(".select-chip-page.item").classList.add("active")
+        })
+    })
+
+    const panels = document.getElementsByName("panel")
+
+    Array.from(panels).forEach(panel => {
+        panel.addEventListener('change', () => {
+            openPanelForm(panel.id)
+        })
+    })
 
 }

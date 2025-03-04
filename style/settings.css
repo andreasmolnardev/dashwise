@@ -1,18 +1,8 @@
 .settings {
-    visibility: hidden;
-    opacity: 0;
     display: grid;
-    position: fixed;
-    top: 0;
-    left: 0;
-    height: 100%;
-    width: 100%;
     grid-template-columns: auto 1fr;
     gap: 15px;
     grid-template-rows: min-content min-content 1fr;
-    padding: 1rem;
-    backdrop-filter: blur(0px);
-    transition: backdrop-filter 0.5s ease-in-out;
 }
 
 .settings > :is(h1, div){
@@ -20,13 +10,6 @@
     visibility: hidden;
     transition: opacity 0.3s ease-in-out, visibility 0s linear 1s;
 }
-
-.settings.active {
-    visibility: visible;
-    opacity: 1;
-    backdrop-filter: blur(16px) brightness(0.75);
-}
-
 
 .settings.active > :is(h1, div, span, label){
     opacity: 1;

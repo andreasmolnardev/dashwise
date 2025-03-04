@@ -1,24 +1,4 @@
 
-.add-link-page {
-    visibility: hidden;
-    opacity: 0;
-    position: fixed;
-    top: 0;
-    left: 0;
-    height: 100%;
-    width: 100%;
-    padding: 1rem;
-    backdrop-filter: blur(0px);
-    transition: backdrop-filter 0.5s ease-in-out;
-}
-
-
-.add-link-page.active {
-    visibility: visible;
-    opacity: 1;
-    backdrop-filter: blur(16px) brightness(0.75);
-}
-
 .add-link-page .input-wrapper {
     padding: 5px;
     border-radius: 5px;
