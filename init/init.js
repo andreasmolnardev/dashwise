@@ -62,6 +62,7 @@ export function init(config) {
     })
 
     const addLinkPage = document.querySelector(".add-link-page")
+    const selectChipPage = document.querySelector(".select-chip-page")
 
     //exit settings
     document.addEventListener("keydown", function (event) {
@@ -101,6 +102,8 @@ export function init(config) {
                     addLinkPage.style.backdropFilter = "";
                     addLinkPage.style.opacity = "";
                 }, 800);
+            } else if (selectChipPage.classList.contains("active")){
+                selectChipPage.classList.remove("active")
             }
 
         }

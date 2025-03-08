@@ -33,13 +33,26 @@
     display: none;
 }
 
-.preview .preview-panel {
+.customize-panel-grid{
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    justify-self: center;
+    align-content: center;
+    height: calc(100% - 100px);
+    gap: 15px;
+}
+
+.customize-panel-grid :is(.edit, .tools){
+    grid-row: 2;
+}
+
+.preview {
     opacity: 0;
     transform: scale(0.8);
     transition: opacity 0.4s ease, transform 0.4s ease;
 }
 
-.preview .preview-panel.active {
+.preview.active {
     opacity: 1;
     transform: scale(1);
 }
