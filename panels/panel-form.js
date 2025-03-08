@@ -16,7 +16,7 @@ export function openPanelForm(panelId) {
       radioInput.remove();
     }
 
-    panelClone.classList.add('preview-panel');
+    panelClone.classList.add('preview-panel', 'center', 'includes-gap', 'vertical');
 
     const previewContainer = document.getElementById('preview');
     previewContainer.innerHTML = "";
@@ -29,6 +29,9 @@ export function openPanelForm(panelId) {
 
     const editPanelForm = document.querySelector(".customize-panel-grid .edit")
 
+    editPanelForm.innerHTML = ""
+
+
     if (panelsInputElementJSON[panelId].type = "component") {
       editPanelForm.insertAdjacentHTML("beforeend", /*html*/ `
        ${components[panelsInputElementJSON[panelId].instance].html}   
@@ -36,6 +39,21 @@ export function openPanelForm(panelId) {
     } else if (panelsInputElementJSON[panelId].type == "raw") {
 
     }
+
+    const cancelCustomizeBtn = document.getElementById("cancel-customize-panel-btn")
+    cancelCustomizeBtn.addEventListener("click", () => {
+      selectChipPage.classList.remove("customize")
+      panelClone.parentElement.classList.remove('active');
+
+    })
+
+    const input = editPanelForm.querySelector("input")
+    const addPanelBtn = document.getElementById("add-panel-btn")
+
+    addPanelBtn.addEventListener("click", () => {
+
+    })
+
   } else {
     //Add the panel directly
 
@@ -44,5 +62,9 @@ export function openPanelForm(panelId) {
 
 
 
+
+}
+
+function addPanelToConfig(position, panel, value){
 
 }

@@ -38,15 +38,17 @@
     grid-template-columns: repeat(2, 1fr);
     justify-self: center;
     align-content: center;
+    align-items: center;
     height: calc(100% - 100px);
     gap: 15px;
 }
 
 .customize-panel-grid :is(.edit, .tools){
-    grid-row: 2;
+    grid-column: 2;
 }
 
 .preview {
+    grid-row: span 2;
     opacity: 0;
     transform: scale(0.8);
     transition: opacity 0.4s ease, transform 0.4s ease;
