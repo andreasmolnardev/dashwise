@@ -1,7 +1,8 @@
 export const panels = {
   Date: [
     {
-      title: "Default",
+      title: "date-simple-panel",
+      description: "Default",
       html: /*html*/`
         <label class="wrapper" for="date-simple-panel">
             <input type="radio" name="panel" id="date-simple-panel">
@@ -13,7 +14,8 @@ export const panels = {
       `
     },
     {
-      title: "Includes Weekday",
+      title: "date-dense-panel",
+      description: "Includes Weekday",
       html: /*html*/`
         <label class="wrapper" for="date-dense-panel">
             <input type="radio" name="panel" id="date-dense-panel">
@@ -25,7 +27,8 @@ export const panels = {
       `
     },
     {
-      title: "Words",
+      title: "date-full-panel",
+      description: "Words",
       html: /*html*/`
         <label class="wrapper" for="date-full-panel">
             <input type="radio" name="panel" id="date-full-panel">
@@ -37,7 +40,8 @@ export const panels = {
       `
     },
     {
-      title: "Numbers",
+      title: "date-numberic-panel",
+      description: "Numbers",
       html: /*html*/`
         <label class="wrapper" for="date-numberic-panel">
             <input type="radio" name="panel" id="date-numberic-panel">
@@ -52,7 +56,8 @@ export const panels = {
 
   Weather: [
     {
-      title: "Temp",
+      title: "weather-temp-panel",
+      description: "Temp",
       html: /*html*/`
         <label class="wrapper" for="weather-temp-panel">
             <input type="radio" name="panel" id="weather-temp-panel">
@@ -65,7 +70,8 @@ export const panels = {
       `
     },
     {
-      title: "Temperature and City",
+      title: "weather-temp-city-panel",
+      description: "Temperature and City Name",
       html: /*html*/`
         <label class="wrapper" for="weather-temp-city-panel">
             <input type="radio" name="panel" id="weather-temp-city-panel">
@@ -78,7 +84,8 @@ export const panels = {
       `
     },
     {
-      title: "Comment",
+      title: "weather-comment-panel",
+      description: "Comment",
       html: /*html*/`
         <label class="wrapper" for="weather-comment-panel">
             <input type="radio" name="panel" id="weather-comment-panel">

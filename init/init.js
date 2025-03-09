@@ -40,9 +40,26 @@ export function init(config) {
             `)
     })
 
-   /* config.panels.forEach(panel => {
-        
-    }) */
+
+
+    Object.keys(config.panels).forEach(panel => {
+
+        const found = Object.values(panels).flat().find(panelObj => panelObj.title === config.panels[panel].type);
+
+        console.log(found);
+
+        const regex = /<div\s+[^>]*class="[^"]*\bitem\b[^"]*"[^>]*>[\s\S]*?<\/div>/i;
+        const match = found.html.match(regex);
+        const itemDivSnippet = match ? match[0] : "";
+
+        if (itemDivSnippet) {
+            document.querySelector(`.${panel.replace("panel", "chip")}`).insertAdjacentHTML("afterbegin", /*html*/ `
+                    ${itemDivSnippet}
+                    `)
+        }
+
+
+    })
     //set background 
 
     document.body.style.backgroundImage = "url(" + config.appearanceSettings.backgroundUrl + ")";
@@ -106,7 +123,7 @@ export function init(config) {
                     addLinkPage.style.backdropFilter = "";
                     addLinkPage.style.opacity = "";
                 }, 800);
-            } else if (selectChipPage.classList.contains("active")){
+            } else if (selectChipPage.classList.contains("active")) {
                 selectChipPage.classList.remove("active")
             }
 
@@ -205,20 +222,20 @@ export function init(config) {
 
         linkIconUrl.addEventListener('change', () => {
             linkDetailSection.querySelector(".preview .link-icon img").src = linkIconUrl.value
-        })        
+        })
     })
 
     linkDetailSection.addEventListener('input', () => {
         if (linkIconUrl.value && linkDetailTitle.value && addLinkGroupSelect.value) {
             linkAddBtn.disabled = false;
         }
-    }) 
+    })
 
 
     linkAddBtn.addEventListener('click', () => {
         if (newLinkUrl.value && linkIconUrl.value && linkDetailTitle.value && addLinkGroupSelect.value) {
             changeConfig("links", "add", {
-                title:  linkDetailTitle.value ,
+                title: linkDetailTitle.value,
                 url: newLinkUrl.value,
                 iconUrl: linkIconUrl.value,
                 linkGroup: addLinkGroupSelect.value.replace("group-", "")
