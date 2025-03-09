@@ -198,8 +198,9 @@ p {
 }
 
 .dashboard .info-bar {
-    display: flex;
-    justify-content: space-evenly;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    justify-items: center;
     align-items: center;
 }
 
