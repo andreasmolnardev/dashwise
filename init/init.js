@@ -1,6 +1,7 @@
 import { changeConfig } from "../config/change-config.js";
 import { getPageInfo } from "../move-to-backend/link-preview.js";
 import { openPanelForm } from "../panels/panel-form.js";
+import { panels } from "../panels/panels-json.js";
 import { showActiveTab } from "../settings/tab-controls.js";
 import { changeWallpaper } from "../settings/wallpaper.js";
 import { displayTime } from "../widgets/clock.js";
@@ -39,6 +40,9 @@ export function init(config) {
             `)
     })
 
+   /* config.panels.forEach(panel => {
+        
+    }) */
     //set background 
 
     document.body.style.backgroundImage = "url(" + config.appearanceSettings.backgroundUrl + ")";
@@ -228,17 +232,31 @@ export function init(config) {
 
 
     //change panel page
-    const changePanelSpans = document.querySelectorAll(".change-chip.edit-page")
+    const changePanelLabels = document.getElementsByName("active-panel-change")
 
-    Array.from(changePanelSpans).forEach(span => {
-        span.addEventListener('click', () => {
+    Array.from(changePanelLabels).forEach(label => {
+        label.addEventListener('change', () => {
             document.querySelector(".select-chip-page.item").classList.add("active")
         })
     })
 
-    const panels = document.getElementsByName("panel")
+    const panelsSelectGrid = document.querySelector(".panels.grid.select")
 
-    Array.from(panels).forEach(panel => {
+    Object.keys(panels).forEach(panelIntegration => {
+        let panelsHtml = "";
+
+        panels[panelIntegration].forEach(panel => {
+            panelsHtml += panel.html
+        })
+
+        panelsSelectGrid.insertAdjacentHTML('beforeend', /*html */ `
+            <h3>${panelIntegration}</h3>
+            ${panelsHtml}
+            `
+        )
+    })
+
+    Array.from(document.getElementsByName("panel")).forEach(panel => {
         panel.addEventListener('change', () => {
             openPanelForm(panel.id)
         })

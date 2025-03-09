@@ -1,4 +1,5 @@
 import { components } from "../components/components.js";
+import { changeConfig } from "../config/change-config.js";
 import { panelsInputElementJSON } from "./panels-input-json.js";
 
 export function openPanelForm(panelId) {
@@ -51,7 +52,7 @@ export function openPanelForm(panelId) {
     const addPanelBtn = document.getElementById("add-panel-btn")
 
     addPanelBtn.addEventListener("click", () => {
-
+      addPanelToConfig(document.querySelector('[name = "active-panel-change"]:checked').id, panelId ,input.value)
     })
 
   } else {
@@ -66,5 +67,9 @@ export function openPanelForm(panelId) {
 }
 
 function addPanelToConfig(position, panel, value){
+  console.log({
+    position, value, panel
+  })
+  changeConfig("panels/" + position, "add-or-overwrite",  { type: panel, value: value } );
 
 }

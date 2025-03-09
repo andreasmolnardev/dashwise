@@ -29,16 +29,19 @@
         </div>
         <main class="container item includes-gap vertical">
             <div class="info-bar">
+                <input type="radio" name="active-panel-change" id="panel-default" checked>
                 <div class="chip">
-                    <span class="change-chip edit-page hidden">
+                    <label class="change-chip edit-page hidden" for="panel-left">
+                        <input type="radio" name="active-panel-change" id="panel-left">
                         <i class="vf-ic_fluent_arrow_sync_circle_24_filled"></i>
-                    </span>
+                    </label>
                 </div>
                 <div class="clock" id="time-now"> 12:38 </div>
                 <div class="chip">
-                    <span class="change-chip edit-page hidden">
+                    <label class="change-chip edit-page hidden" for="panel-right">
+                        <input type="radio" name="active-panel-change" id="panel-right">
                         <i class="vf-ic_fluent_arrow_sync_circle_24_filled"></i>
-                    </span>
+                    </label>
                 </div>
             </div>
             <label class="search-bar glass center surface">
@@ -221,64 +224,7 @@
     <div class="select-chip-page item glass">
         <h2 class="select">Select a panel</h2>
         <div class="panels grid select">
-            <h3>Date</h3>
-            <label class="wrapper" for="date-simple-panel">
-                <input type="radio" name="panel" id="date-simple-panel">
-                <div class="month-day-words date item glass">
-                    <p>March 03</p>
-                </div>
-                <p class="description">Default</p>
-            </label>
-            <label class="wrapper" for="date-dense-panel">
-                <input type="radio" name="panel" id="date-dense-panel">
-                <div class="including-weekday date item glass">
-                    <p>Mon, Mar 3</p>
-                </div>
-                <p class="description">Includes Weekday</p>
-            </label>
-            <label class="wrapper" for="date-full-panel">
-                <input type="radio" name="panel" id="date-full-panel">
-                <div class="including-weekday-full date item glass">
-                    <p>Monday, March 3</p>
-                </div>
-                <p class="description">Words.</p>
-            </label>
-            <label class="wrapper" for="date-numberic-panel">
-                <input type="radio" name="panel" id="date-numberic-panel">
-                <div class="num-year-words date item glass">
-                    <p>12/3/2025</p>
-                </div>
-                <p class="description">Numbers.</p>
-            </label>
-
-            <h3>Weather</h3>
-            <label class="wrapper" for="weather-temp-panel">
-                <input type="radio" name="panel" id="weather-temp-panel">
-                <div class="weather temp-simple item glass includes-gap">
-                    <i class="vf-ic_fluent_weather_sunny_24_filled"></i>
-                    <p>14°C</p>
-                </div>
-                <p class="description">Temp</p>
-            </label>
-            <label class="wrapper" for="weather-temp-city-panel">
-                <input type="radio" name="panel" id="weather-temp-city-panel">
-                <div class="weather temp item glass includes-gap">
-                    <i class="vf-ic_fluent_weather_sunny_24_filled"></i>
-                    <p>14°C in London</p>
-                </div>
-                <p class="description">Temperature and City Name</p>
-            </label>
-            <label class="wrapper" for="weather-comment-panel">
-                <input type="radio" name="panel" id="weather-comment-panel">
-                <div class="brief weather item glass includes-gap">
-                    <i class="vf-ic_fluent_weather_sunny_24_filled"></i>
-                    <p>Sunny day ahead</p>
-                </div>
-                <p class="description">Comment</p>
-            </label>
-
-
-
+        
         </div>
         <h2 class="customize">Customize your panel</h2>
         <div class="customize-panel-grid customize">

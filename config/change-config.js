@@ -5,30 +5,37 @@ export function changeConfig(path, type, value) {
     let keys = path.split("/");
     let lastKey = keys.pop();
     let target = CONFIG_JSON;
-    
-    // Traverse the path to reach the desired property
+
     for (let key of keys) {
         if (!(key in target)) {
-            target[key] = {}; // Ensure the path exists
+            target[key] = {};
         }
         target = target[key];
     }
 
     if (type === "add") {
         if (Array.isArray(target[lastKey])) {
-            target[lastKey].push(value); // Append to an existing array
+            target[lastKey].push(value);
         } else if (typeof target[lastKey] === "object" && target[lastKey] !== null) {
-            Object.assign(target[lastKey], value); // Merge objects
+            Object.assign(target[lastKey], value);
         } else {
-            target[lastKey] = value; // Create new property
+            target[lastKey] = value;
+        }
+    } else if (type === "add-or-overwrite") {
+        if (typeof target[lastKey] === "object" && target[lastKey] !== null) {
+            for (let key in value) {
+                target[lastKey][key] = value[key];
+            }
+        } else {
+            target[lastKey] = value;
         }
     } else if (type === "edit") {
         if (lastKey in target) {
-            target[lastKey] = value; // Update the existing value
+            target[lastKey] = value;
         }
     } else if (type === "delete") {
         if (lastKey in target) {
-            delete target[lastKey]; // Remove the property
+            delete target[lastKey];
         }
     }
     

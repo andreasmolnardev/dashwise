@@ -203,6 +203,10 @@ p {
     align-items: center;
 }
 
+.dashboard .info-bar input[type = "radio"]{
+    display: none;
+}
+
 .dashboard .info-bar .clock {
     font-size: 4.5rem;
 }
