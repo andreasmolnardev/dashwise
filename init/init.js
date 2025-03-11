@@ -5,6 +5,7 @@ import { panels } from "../panels/panels-json.js";
 import { showActiveTab } from "../settings/tab-controls.js";
 import { changeWallpaper } from "../settings/wallpaper.js";
 import { displayTime } from "../widgets/clock.js";
+import { getWeather } from "../widgets/weather.js";
 
 export function init(config) {
 
@@ -41,25 +42,31 @@ export function init(config) {
     })
 
 
+    if (config.panels) {
+        Object.keys(config.panels).forEach(panel => {
 
-    Object.keys(config.panels).forEach(panel => {
+            const found = Object.values(panels).flat().find(panelObj => panelObj.title === config.panels[panel].type);
 
-        const found = Object.values(panels).flat().find(panelObj => panelObj.title === config.panels[panel].type);
 
-        console.log(found);
+            const regex = /<div\s+[^>]*class="[^"]*\bitem\b[^"]*"[^>]*>[\s\S]*?<\/div>/i;
+            const match = found.html.match(regex);
+            const itemDivSnippet = match ? match[0] : "";
 
-        const regex = /<div\s+[^>]*class="[^"]*\bitem\b[^"]*"[^>]*>[\s\S]*?<\/div>/i;
-        const match = found.html.match(regex);
-        const itemDivSnippet = match ? match[0] : "";
-
-        if (itemDivSnippet) {
-            document.querySelector(`.${panel.replace("panel", "chip")}`).insertAdjacentHTML("afterbegin", /*html*/ `
-                    ${itemDivSnippet}
+            if (itemDivSnippet) {
+                document.querySelector(`.${panel.replace("panel", "chip")}`).insertAdjacentHTML("afterbegin", /*html*/ `
+                    ${itemDivSnippet.replace("glass", "")}
                     `)
-        }
 
 
-    })
+                const getInfoFunction = new Function("panel", "city", found.functionCall);
+
+                getInfoFunction(panel, config.panels[panel].value)
+            }
+
+
+        })
+
+    }
     //set background 
 
     document.body.style.backgroundImage = "url(" + config.appearanceSettings.backgroundUrl + ")";
