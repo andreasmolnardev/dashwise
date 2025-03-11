@@ -12,6 +12,9 @@ export const panels = {
             <p class="description">Default</p>
         </label>
       `,
+      functionCall: /*js*/`
+      document.querySelector( '.' + panel.replace('panel', 'chip') + ' .month-day-words.date.item p').textContent = getDate({month: 'short', day: 'numeric' });
+      `,
       outputValues: {
         'info': '.month-day-words.date.item p'
       }
@@ -27,6 +30,9 @@ export const panels = {
             </div>
             <p class="description">Includes Weekday</p>
         </label>
+      `,
+      functionCall: /*js*/`
+      document.querySelector( '.' + panel.replace('panel', 'chip') + ' .including-weekday.date.item p').textContent = getDate({ weekday: 'short', month: 'short', day: 'numeric' });
       `,
       outputValues: {
         'info': '.including-weekday.date.item p'
@@ -189,7 +195,11 @@ export const panels = {
                   weatherIcon.classList = "vf-ic_fluent_weather_cloudy_24_filled";
                   break;
               case "clear":
+                if (!weather.isDay) {
+                  weatherIcon.classList = "vf-ic_fluent_weather_moon_24_filled";
+                } else {
                   weatherIcon.classList = "vf-ic_fluent_weather_sunny_24_filled";
+                }
                   break;
               case "sunny":
                   weatherIcon.classList = "vf-ic_fluent_weather_sunny_24_filled";

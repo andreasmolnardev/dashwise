@@ -52,12 +52,18 @@ export function openPanelForm(panelId) {
     const addPanelBtn = document.getElementById("add-panel-btn")
 
     addPanelBtn.addEventListener("click", () => {
-      addPanelToConfig(document.querySelector('[name = "active-panel-change"]:checked').id, panelId ,input.value)
+      addPanelToConfig(document.querySelector('[name = "active-panel-change"]:checked').id, panelId, input.value)
+
+      selectChipPage.classList.remove("customize")
+      panelClone.parentElement.classList.remove('active');
+
+
     })
 
   } else {
     //Add the panel directly
-
+    addPanelToConfig(document.querySelector('[name = "active-panel-change"]:checked').id, panelId)
+    selectChipPage.classList.remove("active")
 
   }
 
@@ -66,10 +72,12 @@ export function openPanelForm(panelId) {
 
 }
 
-function addPanelToConfig(position, panel, value){
+function addPanelToConfig(position, panel, value) {
+  
   console.log({
     position, value, panel
   })
-  changeConfig("panels/" + position, "add-or-overwrite",  { type: panel, value: value } );
+  changeConfig("panels/" + position, "add-or-overwrite", { type: panel, value: value });
 
+  location.reload()
 }

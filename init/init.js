@@ -5,6 +5,7 @@ import { panels } from "../panels/panels-json.js";
 import { showActiveTab } from "../settings/tab-controls.js";
 import { changeWallpaper } from "../settings/wallpaper.js";
 import { displayTime } from "../widgets/clock.js";
+import { getDate } from "../widgets/date.js";
 import { getWeather } from "../widgets/weather.js";
 
 export function init(config) {
