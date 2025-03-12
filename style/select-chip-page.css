@@ -47,14 +47,14 @@
     grid-column: 2;
 }
 
-.preview {
+.customize-panel-grid .preview {
     grid-row: span 2;
     opacity: 0;
     transform: scale(0.8);
     transition: opacity 0.4s ease, transform 0.4s ease;
 }
 
-.preview.active {
+.customize-panel-grid .preview.active {
     opacity: 1;
     transform: scale(1);
 }
