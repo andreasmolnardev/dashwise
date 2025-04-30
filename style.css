@@ -166,11 +166,10 @@ p {
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: 1fr 2fr 1fr;
-    grid-template-rows: 54px 1fr 54px;
     align-items: center;
     justify-items: center;
     gap: 10px;
+    container-type: inline-size;
 }
 
 .dashboard .edit-page.hidden {
@@ -199,7 +198,6 @@ p {
 
 .dashboard .info-bar {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
     justify-items: center;
     align-items: center;
 }
@@ -210,6 +208,7 @@ p {
 
 .dashboard .info-bar .clock {
     font-size: 4.5rem;
+    user-select: none;
 }
 
 .dashboard .info-bar .chip:hover i{
@@ -327,4 +326,18 @@ body > .item.active{
     visibility: visible;
     opacity: 1;
     backdrop-filter: blur(16px) brightness(0.75);
+}
+
+@container (min-width: 600px){
+    .dashboard .info-bar {
+        grid-template-columns: 1fr auto 1fr;
+        
+    }
+}
+
+@media screen and (min-width: 768px) {
+    .dashboard{
+        grid-template-columns: 1fr 2fr 1fr;
+        grid-template-rows: 54px 1fr 54px;
+    }
 }

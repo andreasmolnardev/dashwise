@@ -152,7 +152,7 @@ export const panels = {
           }
 
           const weatherInfo = document.querySelector('.' + panel.replace('panel', 'chip') + " .temp-simple.weather.item p")
-          weatherInfo.textContent = weather.temp.replace("+", "") + " in " + weather.location 
+          weatherInfo.textContent = weather.temp.replace("+", "");
       });
       
       `,
@@ -269,6 +269,72 @@ export const panels = {
       inputValues: {
         'weather-city': 'city'
       },
+      functionCall: /*js*/ `
+      console.log(weather);
+          const weatherIcon = document.querySelector( '.' + panel.replace('panel', 'chip') + ' .temp.weather.item i');
+      
+          if (!weatherIcon) return;
+      
+          switch (weather.weather.toLowerCase()) {
+              case "partly cloudy":
+                  weatherIcon.classList = "vf-ic_fluent_weather_partly_cloudy_day_24_filled";
+                  break;
+              case "cloudy":
+              case "overcast":
+                  weatherIcon.classList = "vf-ic_fluent_weather_cloudy_24_filled";
+                  break;
+              case "clear":
+                if (!weather.isDay) {
+                  weatherIcon.classList = "vf-ic_fluent_weather_moon_24_filled";
+                } else {
+                  weatherIcon.classList = "vf-ic_fluent_weather_sunny_24_filled";
+                }
+                  break;
+              case "sunny":
+                  weatherIcon.classList = "vf-ic_fluent_weather_sunny_24_filled";
+                  break;
+              case "light snow":
+              case "light snow, blowing snow":
+              case "light snow, low drifting snow":
+                  weatherIcon.classList = "vf-ic_fluent_weather_snow_24_filled";
+                  break;
+              case "shower in vicinity":
+              case "light rain shower":
+                  weatherIcon.classList = "vf-ic_fluent_weather_showers_day_24_filled";
+                  break;
+              case "light freezing rain":
+                  weatherIcon.classList = "vf-ic_fluent_weather_drizzle_24_filled";
+                  break;
+              case "freezing fog":
+                  weatherIcon.classList = "vf-ic_fluent_weather_fog_24_filled";
+                  break;
+              case "heavy snow":
+                  weatherIcon.classList = "vf-ic_fluent_weather_snow_24_filled";
+                  break;
+              case "light rain":
+              case "rain":
+                  weatherIcon.classList = "vf-ic_fluent_weather_rain_24_filled";
+                  break;
+              case "haze":
+                  weatherIcon.classList = "vf-ic_fluent_weather_haze_24_filled";
+                  break;
+              case "fog":
+                  weatherIcon.classList = "vf-ic_fluent_weather_fog_24_filled";
+                  break;
+              case "smoke":
+                  weatherIcon.classList = "vf-ic_fluent_weather_smoke_24_filled";
+                  break;
+              case "heavy rain":
+                  weatherIcon.classList = "vf-ic_fluent_weather_rain_showers_day_24_filled";
+                  break;
+              default:
+                  weatherIcon.classList = "vf-ic_fluent_weather_partly_cloudy_day_24_filled";
+                  break;
+          }
+
+          const weatherInfo = document.querySelector('.' + panel.replace('panel', 'chip') + " .temp.weather.item p")
+          weatherInfo.textContent = weather.weather;
+      `,
       outputValues: {
         'icon': '.brief.weather.item i',
         'comment': '.brief.weather.item p'

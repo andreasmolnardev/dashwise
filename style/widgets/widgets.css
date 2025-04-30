@@ -2,4 +2,14 @@
     min-height: 5rem;
     padding: 10px;
     border-radius: 10px;
+    display: grid;
+    grid-template-rows: 1fr 1rem;
 }
+
+.widget:hover i{
+    color: var(--accent-color);
+}
+
+.add-widget.widget i{
+    font-size: 2rem;
+}    

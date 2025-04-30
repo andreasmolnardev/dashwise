@@ -42,7 +42,7 @@ export function init(config) {
             `)
     })
 
-
+    //add panels
     if (config.panels) {
         Object.keys(config.panels).forEach(panel => {
 
