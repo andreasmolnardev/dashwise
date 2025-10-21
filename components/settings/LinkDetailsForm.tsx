@@ -20,6 +20,7 @@ import {
 import { useConfig } from "@/context/ConfigContext";
 import IconPickerComponent from "@/components/settings/IconPicker";
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
+import { Switch } from "@/components/ui/switch";
 import { faEllipsisV, faPaperclip } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
@@ -38,11 +39,12 @@ export interface LinkObject {
   linkGroup?: string;
   name?: string;
   url?: string;
+  statusCheck?: boolean;
 }
 
 interface LinkDetailsFormProps {
   link?: LinkObject;
-  onClose?: () => void | Promise<void>; // added onClose
+  onClose?: () => void | Promise<void>;
 }
 
 export default function LinkDetailsForm({ link, onClose }: LinkDetailsFormProps) {
@@ -55,6 +57,7 @@ export default function LinkDetailsForm({ link, onClose }: LinkDetailsFormProps)
   const [url, setUrl] = useState("");
   const [icon, setIcon] = useState("");
   const [linkGroup, setLinkGroup] = useState("");
+  const [statusCheck, setStatusCheck] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -76,6 +79,9 @@ export default function LinkDetailsForm({ link, onClose }: LinkDetailsFormProps)
   useEffect(() => {
     if (link?.linkGroup) {
       setLinkGroup(link.linkGroup);
+    }
+    if ((link as any)?.statusCheck) {
+      setStatusCheck(Boolean((link as any).statusCheck));
     }
   }, [link?.linkGroup]);
 
@@ -108,6 +114,12 @@ export default function LinkDetailsForm({ link, onClose }: LinkDetailsFormProps)
       if (!token) throw new Error("Not authenticated");
 
       const payload = { name, url, icon, linkGroup };
+
+      // include statusCheck only if true to keep it optional
+      if (statusCheck) {
+        // @ts-ignore allow adding optional prop
+        (payload as any).statusCheck = true;
+      }
 
       let res: Response;
 
@@ -247,6 +259,16 @@ export default function LinkDetailsForm({ link, onClose }: LinkDetailsFormProps)
           </Popover>
           <input type="hidden" name="icon" value={icon ?? ""} />
         </RadioGroup>
+        <div className="mt-3 flex items-center gap-2">
+          <Switch
+            id="status-checks"
+            checked={statusCheck}
+            onCheckedChange={(v) => setStatusCheck(Boolean(v))}
+          />
+          <Label htmlFor="status-checks" className="text-sm">
+            Status checks
+          </Label>
+        </div>
       </section>
 
       <Separator orientation="vertical" />
@@ -267,7 +289,6 @@ export default function LinkDetailsForm({ link, onClose }: LinkDetailsFormProps)
             ))}
           </SelectContent>
         </Select>
-
         <div className="mt-4">
           <p className="text-xs text-gray-400 mb-1">
             Preview {isEditing && "(Editing)"}
