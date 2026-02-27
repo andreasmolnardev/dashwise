@@ -1,7 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 
-const OPENAPI = path.resolve(process.cwd(), 'openapi.json');
+const OPENAPI = (() => {
+  const publicPath = path.resolve(process.cwd(), 'public/openapi.json');
+  return fs.existsSync(publicPath) ? publicPath : path.resolve(process.cwd(), 'openapi.json');
+})();
 const OUT = path.resolve(process.cwd(), 'lib/generatedApiClient.ts');
 
 function toFnName(method: string, route: string) {
@@ -22,7 +25,7 @@ function render() {
       const fn = toFnName(method, route as string);
 
       const hasBody = ['post','put','patch'].includes(method.toLowerCase());
-      const pathParams = Array.from(((route as string).matchAll(/\{([^}]+)\}/g)).values()).map((m:any)=>m[1]);
+      const pathParams = Array.from((route as string).matchAll(/\{([^}]+)\}/g)).map((m:any)=>m[1]);
 
       // function signature
       const generics = '<T = any>';

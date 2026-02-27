@@ -182,6 +182,53 @@
 				}
 			}
 		},
+		"/integrations": {
+			"get": {
+				"tags": ["integrations"],
+				"summary": "Get enabled integrations for the authenticated user",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "query",
+						"schema": { "type": "string" },
+						"description": "Optional integration id that should be returned or resolved"
+					},
+					{
+						"name": "resolveEndpoints",
+						"in": "query",
+						"schema": { "type": "boolean" },
+						"description": "Request resolved endpoint placeholders for the selected integration"
+					}
+				],
+				"responses": {
+					"200": { "$ref": "#/components/responses/JsonOk" },
+					"400": { "$ref": "#/components/responses/JsonBadRequest" },
+					"401": { "$ref": "#/components/responses/JsonUnauthorized" }
+				}
+			},
+			"post": {
+				"tags": ["integrations"],
+				"summary": "Create a new integration for the authenticated user",
+				"requestBody": { "$ref": "#/components/requestBodies/JsonBody" },
+				"responses": {
+					"201": { "$ref": "#/components/responses/JsonOk" },
+					"401": { "$ref": "#/components/responses/JsonUnauthorized" }
+				}
+			}
+		},
+		"/integrations/fetch-endpoint": {
+			"post": {
+				"tags": ["integrations"],
+				"summary": "Test an integration endpoint",
+				"requestBody": { "$ref": "#/components/requestBodies/FetchEndpoint" },
+				"responses": {
+					"200": { "$ref": "#/components/responses/FetchEndpointResult" },
+					"400": { "$ref": "#/components/responses/JsonBadRequest" },
+					"401": { "$ref": "#/components/responses/JsonUnauthorized" },
+					"404": { "$ref": "#/components/responses/JsonBadRequest" }
+				}
+			}
+		},
 		"/integrations/beszel": {
 			"get": {
 				"tags": ["integrations"],
@@ -485,6 +532,87 @@
 				"type": "object",
 				"additionalProperties": true
 			}
+			,
+			"FetchEndpointRequest": {
+				"type": "object",
+				"properties": {
+					"target": {
+						"type": "string",
+						"description": "Resolved integration endpoint key, formatted as integrationId.endpointId"
+					}
+				},
+				"required": ["target"],
+				"additionalProperties": false
+			},
+			"FetchEndpointIntegration": {
+				"type": "object",
+				"properties": {
+					"id": { "type": "string" },
+					"name": { "type": "string" }
+				},
+				"required": ["id", "name"],
+				"additionalProperties": false
+			},
+			"FetchEndpointEndpoint": {
+				"type": "object",
+				"properties": {
+					"id": { "type": "string" },
+					"name": { "type": "string" },
+					"description": { "type": "string" },
+					"method": { "type": "string" },
+					"url": { "type": "string", "format": "uri" }
+				},
+				"required": ["id", "name", "method", "url"],
+				"additionalProperties": false
+			},
+			"FetchEndpointHeaders": {
+				"type": "object",
+				"additionalProperties": {
+					"type": "string"
+				}
+			},
+			"FetchEndpointRequestDetails": {
+				"type": "object",
+				"properties": {
+					"url": { "type": "string", "format": "uri" },
+					"method": { "type": "string" },
+					"headers": { "$ref": "#/components/schemas/FetchEndpointHeaders" },
+					"body": {
+						"type": "string",
+						"nullable": true
+					}
+				},
+				"required": ["url", "method", "headers"],
+				"additionalProperties": false
+			},
+			"FetchEndpointResponseDetails": {
+				"type": "object",
+				"properties": {
+					"status": { "type": "integer", "format": "int32" },
+					"statusText": { "type": "string" },
+					"headers": { "$ref": "#/components/schemas/FetchEndpointHeaders" },
+					"body": { "type": "string", "nullable": true },
+					"parsedBody": {
+						"nullable": true,
+						"description": "JSON-parsed response when available",
+						"additionalProperties": true,
+						"type": "object"
+					}
+				},
+				"required": ["status", "statusText", "headers", "body"],
+				"additionalProperties": false
+			},
+			"FetchEndpointResult": {
+				"type": "object",
+				"properties": {
+					"integration": { "$ref": "#/components/schemas/FetchEndpointIntegration" },
+					"endpoint": { "$ref": "#/components/schemas/FetchEndpointEndpoint" },
+					"request": { "$ref": "#/components/schemas/FetchEndpointRequestDetails" },
+					"response": { "$ref": "#/components/schemas/FetchEndpointResponseDetails" }
+				},
+				"required": ["integration", "endpoint", "request", "response"],
+				"additionalProperties": false
+			}
 		},
 		"requestBodies": {
 			"JsonBody": {
@@ -492,6 +620,15 @@
 				"content": {
 					"application/json": {
 						"schema": { "$ref": "#/components/schemas/GenericObject" }
+					}
+				}
+			}
+			,
+			"FetchEndpoint": {
+				"required": true,
+				"content": {
+					"application/json": {
+						"schema": { "$ref": "#/components/schemas/FetchEndpointRequest" }
 					}
 				}
 			}
@@ -518,6 +655,15 @@
 				"content": {
 					"application/json": {
 						"schema": { "$ref": "#/components/schemas/Error" }
+					}
+				}
+			}
+		,
+			"FetchEndpointResult": {
+				"description": "Test result for a resolved integration endpoint",
+				"content": {
+					"application/json": {
+						"schema": { "$ref": "#/components/schemas/FetchEndpointResult" }
 					}
 				}
 			}
