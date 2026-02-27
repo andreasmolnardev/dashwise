@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { MoreHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import readEndpoint from "@/lib/frontend/data/GET/readEndpoint";
-import { postNotificationsMarkAsRead, postNotificationsMarkAllAsRead } from "@/lib/apiClient";
+import { postNotificationsMarkAsRead } from "@/lib/apiClient";
 
 export type NotificationItem = {
   id: string;
@@ -83,7 +83,7 @@ export default function NotificationsInboxPage() {
     const token = localStorage.getItem("pb_token");
     if (!token) return;
     try {
-      await postNotificationsMarkAllAsRead(undefined, { token });
+      await postNotificationsMarkAsRead(undefined, { token });
       setNotifications((prev) => prev.map((n) => ({ ...n, status: "read" })));
     } catch (err) {
       console.error("Failed to mark all notifications as read:", err);

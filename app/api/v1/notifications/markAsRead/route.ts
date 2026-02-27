@@ -30,13 +30,23 @@ export async function POST(req: NextRequest) {
                 : [];
 
         if (ids.length === 0) {
-            return NextResponse.json({ error: "Missing notification IDs" }, { status: 400 });
+            //mark all as read
+            const list = await pb.collection("notificationItems").getFullList(100, {
+                filter: `userId = "${userId}" && status != "read"`,
+                sort: "-created",
+            });
+
+            const updates = list.map(item => {
+                return pb.collection("notificationItems").update(item.id, { status: "read" });
+            });
+            await Promise.allSettled(updates);
+
+            return new NextResponse(null, { status: 204 });
         }
 
         // --- 3. Update notifications
         const updates = ids.map(id => {
-            console.log(id);
-            pb.collection("notificationItems").update(id, { status: "read" });
+            return pb.collection("notificationItems").update(id, { status: "read" });
         }
         );
         await Promise.allSettled(updates);
