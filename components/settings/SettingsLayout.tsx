@@ -14,7 +14,7 @@ const navItems = [
   { href: "/settings/glanceables", label: "Glanceables", icon: faGripLines },
   { href: "/settings/links", label: "Links", icon: faPaperclip },
   { href: "/settings/search", label: "Search", icon: faMagnifyingGlass },
-  { href: "/settings/integrations", label: "Integrations", icon: faPuzzlePiece },
+  { href: "/settings/integrations-modular", label: "Integrations", icon: faPuzzlePiece },
   { href: "/settings/widgets", label: "Widgets", icon: faChartLine },
   { href: "/settings/general", label: "General", icon: faSliders },
 ];

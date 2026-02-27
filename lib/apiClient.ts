@@ -62,7 +62,6 @@ export const postNotificationsForwarders = (...args: any[]) => import('./generat
 export const putNotificationsForwarders = (...args: any[]) => import('./generatedApiClient').then(m => (m as any).putNotificationsForwarders(...args));
 export const delNotificationsForwarders = (...args: any[]) => import('./generatedApiClient').then(m => (m as any).delNotificationsForwarders(...args));
 export const postNotificationsMarkAsRead = (...args: any[]) => import('./generatedApiClient').then(m => (m as any).postNotificationsMarkAsRead(...args));
-export const postNotificationsMarkAllAsRead = (...args: any[]) => import('./generatedApiClient').then(m => (m as any).postNotificationsMarkAllAsRead(...args));
 export const postNotificationsTopic = (...args: any[]) => import('./generatedApiClient').then(m => (m as any).postNotificationsTopic(...args));
 export const getNotificationsTopics = (...args: any[]) => import('./generatedApiClient').then(m => (m as any).getNotificationsTopics(...args));
 export const postNotificationsTopicTokens = (...args: any[]) => import('./generatedApiClient').then(m => (m as any).postNotificationsTopicTokens(...args));
