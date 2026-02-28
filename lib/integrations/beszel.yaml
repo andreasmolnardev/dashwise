@@ -1,0 +1,82 @@
+# Dashwise Integration YAML
+details:
+  name: Beszel
+  description: ""
+  author: ""
+  version: 1.0.0
+  repository: ""
+  icon: "/icons/png/beszel-light.png"
+  links:
+    website: ""
+    documentation: ""
+    support: ""
+  categories:
+    - Monitoring
+configuration:
+  environment_variables:
+    TOKEN:
+      required: false
+      user_hidden: true
+    URL:
+      required: true
+    PB_USER:
+      required: true
+      edit: "overwrite-only"
+    PB_PASS:
+      required: true
+      edit: "overwrite-only"
+  endpoints:
+    retrieve-token:
+      method: POST
+      url: "${url}/api/collections/_superusers/auth-with-password"
+      body:
+        identity: "${PB_USER}"
+        password: "${PB_PASS}"
+      response:
+        type: json
+        data_path: "token"
+        data_set_env: "TOKEN"
+    fetch-systems:
+      method: GET
+      url: "${URL}/api/collections/systems/records"
+      # Authorization lives in the dedicated `auth` field so testers and resolvers can handle it consistently.
+      # Example: Authorization: AuthMethod token/basic string/custom val
+      auth: "Bearer ${TOKEN}"
+      custom_headers: {}
+      # Other headers should be declared under `custom_headers` so they are sent as regular headers.
+      insecure_skip_verify: true
+      response:
+        type: json
+        data_path: "items"
+      response_mapping:
+        systems:
+          iterate: "items"
+          mappingProperties:
+            id: "id"
+            name: "name"
+            info:
+              - status: "status"
+              - cpu: "info.m"
+
+  widgets:
+    - name: "Beszel System Health"
+      template: "columns"
+      properties:
+       header:
+          title: "System Health"
+          icon: "integrations.beszel.details.icon" 
+          titleAction: "url:${URL}"
+        columns
+
+
+  search_items:
+    - root:
+      - iterate_over: "this.endpoints.fetch-systems.mappedResponse.systems"
+        mappingProperties:
+          name: "${name} (Status)"
+          icon: "integrations.beszel.details.icon"
+          tags:
+            - "Beszel"
+            - "Systems"
+            - "Monitoring"
+            - "${name}"
