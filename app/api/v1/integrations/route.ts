@@ -228,12 +228,21 @@ export function buildResolvedEndpoints(config: Record<string, unknown>, environm
 
   return endpoints.map((endpoint) => {
     const method = typeof endpoint.method === "string" ? endpoint.method : "GET";
-    const resolvedHeaders = resolveValue(endpoint.custom_headers ?? {}, envMap);
+    const headerSources: Record<string, unknown> = {
+      ...(isPlainObject(endpoint.headers) ? (endpoint.headers as Record<string, unknown>) : {}),
+      ...(isPlainObject(endpoint.custom_headers) ? endpoint.custom_headers : {}),
+    };
+    const resolvedHeaders = resolveValue(headerSources, envMap);
     const headers = isPlainObject(resolvedHeaders)
       ? Object.fromEntries(
           Object.entries(resolvedHeaders).map(([key, value]) => [key, value === undefined ? "" : String(value)])
         )
       : {};
+
+
+    const resolvedAuthFromHeaders = extractAuthorizationHeader(headers);
+    const interpolatedAuth = interpolateString(typeof endpoint.auth === "string" ? endpoint.auth : "", envMap);
+    const finalResolvedAuth = interpolatedAuth || resolvedAuthFromHeaders || "";
 
     return {
       id: typeof endpoint.id === "string" ? endpoint.id : endpoint.name ?? null,
@@ -249,7 +258,7 @@ export function buildResolvedEndpoints(config: Record<string, unknown>, environm
       response_body_types: endpoint.response_body_types ?? {},
       response_mappings: endpoint.response_mappings ?? [],
       resolvedUrl: interpolateString(typeof endpoint.url === "string" ? endpoint.url : "", envMap),
-      resolvedAuth: interpolateString(typeof endpoint.auth === "string" ? endpoint.auth : "", envMap),
+      resolvedAuth: finalResolvedAuth,
       resolvedHeaders: headers,
       resolvedBody: resolveValue(endpoint.body ?? null, envMap),
     };
@@ -335,6 +344,15 @@ function interpolateString(template: string, envMap: Record<string, string>) {
     }
     return match;
   });
+}
+
+function extractAuthorizationHeader(headers: Record<string, string>) {
+  for (const [key, value] of Object.entries(headers)) {
+    if (key.toLowerCase() === "authorization") {
+      return value;
+    }
+  }
+  return null;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

@@ -8,7 +8,6 @@ const METHOD_WITHOUT_BODY = new Set(["GET", "HEAD"]);
 export async function POST(req: NextRequest) {
   let rawTarget: string | null = null;
   try {
-    console.log("allowInsecureCertsForIntegrationUrls", config.allowInsecureCertsForIntegrationUrls);
     const { pb, userId } = await authenticate(req);
     const body = await req.json().catch(() => ({}));
     rawTarget = typeof body.target === "string" ? body.target : null;
