@@ -1,0 +1,66 @@
+{
+    "details": {
+        "name": "Example Integration",
+        "description": "This is an example integration for demonstration purposes.",
+        "author": "Your Name",
+        "version": "1.0.0",
+        "repository": "https://github.com/your-username/example-integration",
+        "links": {
+            "website": "https://www.example.com",
+            "documentation": "https://www.example.com/docs",
+            "support": "https://www.example.com/support"
+        },
+        "categories": ["Utility", "Productivity"]
+
+    },
+    "configuration": {
+        "environment_variables": {
+            "EXAMPLE_API_KEY": {
+                "required": true
+            },
+            "EXAMPLE_API_URL": {
+                "required": false,
+                "default": "https://api.example.com"
+            },
+            "EXAMPLE_TIMEOUT": {
+                "required": false,
+                "default": 30
+            },
+            "EXAMPLE_ALLOW_SSL": {
+                "required": false,
+                "default": true
+            }
+        },
+        "endpoints": {
+            "check-health": {
+                "method": "GET",
+                "url": "${EXAMPLE_API_URL}/health",
+                "description": "Check the health of the integration.",
+                "auth": "Bearer ${EXAMPLE_API_KEY}",
+                "allow_insecure_ssl": "${EXAMPLE_ALLOW_SSL}",
+                "timeout": "${EXAMPLE_TIMEOUT}",
+                "body": null,
+                "custom_headers": {
+                    "X-Custom-Header": "CustomValue"
+                }
+            },
+            "fetch-data": {
+                "method": "POST",
+                "url": "${EXAMPLE_API_URL}/data",
+                "description": "Fetch data from the API.",
+                "auth": "Bearer ${EXAMPLE_API_KEY}",
+                "allow_insecure_ssl": "${EXAMPLE_ALLOW_SSL}",
+                "timeout": "${EXAMPLE_TIMEOUT}",
+                "body": {
+                    "query": "example query"
+                },
+                "custom_headers": {
+                    "X-Custom-Header": "CustomValue"
+                },
+                "response_body_types": {
+                    "200": {"message": "String", "data": "Object", "other": "any"}
+                }
+            }
+        }
+    }
+}
