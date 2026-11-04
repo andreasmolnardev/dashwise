@@ -37,6 +37,25 @@ func (s *Store) Initialize(ctx context.Context) error {
 		return err
 	}}})
 }
+func (s *Store) EnsureHome(ctx context.Context, owner string) (Record, error) {
+	existing, err := s.Get(ctx, owner, "home")
+	if err != nil {
+		return Record{}, err
+	}
+	if existing.Config != nil {
+		return existing, nil
+	}
+	return s.Put(ctx, owner, "home", DefaultHomeConfig())
+}
+
+func DefaultHomeConfig() map[string]any {
+	return map[string]any{"template": "main", "columns": map[string]any{
+		"left":   map[string]any{"placeholder": map[string]any{"height": "$main-clock"}},
+		"middle": map[string]any{"main-clock": map[string]any{"index": 0, "glanceables": map[string]any{"date": nil, "weather": nil}}, "search-bar": map[string]any{"index": 1}, "link-view": map[string]any{"index": 2}},
+		"right":  map[string]any{"placeholder": map[string]any{"height": "$main-clock"}},
+	}}
+}
+
 func (s *Store) Get(ctx context.Context, owner, page string) (Record, error) {
 	var record Record
 	var encoded string

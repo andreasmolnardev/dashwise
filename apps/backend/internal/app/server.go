@@ -486,6 +486,10 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 			_ = db.Close()
 			return nil, fmt.Errorf("create development login session: %w", err)
 		}
+		if _, err := pagesStore.EnsureHome(ctx, devSession.User.ID); err != nil {
+			_ = db.Close()
+			return nil, fmt.Errorf("create development user's default dashboard: %w", err)
+		}
 		developmentLoginToken = devSession.Token
 	}
 
