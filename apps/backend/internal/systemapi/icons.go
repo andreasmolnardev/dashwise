@@ -19,6 +19,49 @@ const (
 	maxIconExpanded     = 512 << 20
 )
 
+func (h *Handler) serveIcon(w http.ResponseWriter, r *http.Request) {
+	name := filepath.ToSlash(filepath.Clean(r.URL.Path))
+	if name == "." || strings.HasPrefix(name, "../") || strings.HasPrefix(name, "/") {
+		http.NotFound(w, r)
+		return
+	}
+	if name == "index.json" {
+		h.iconManifestMu.RLock()
+		manifest := append([]byte(nil), h.iconManifest...)
+		h.iconManifestMu.RUnlock()
+		if len(manifest) > 0 {
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("Cache-Control", "public, max-age=300")
+			_, _ = w.Write(manifest)
+			return
+		}
+	}
+	parts := strings.SplitN(name, "/", 2)
+	if len(parts) != 2 || (parts[0] != "svg" && parts[0] != "png" && parts[0] != "webp") {
+		http.NotFound(w, r)
+		return
+	}
+	for _, part := range strings.Split(parts[1], "/") {
+		if part == ".." || part == "." || part == "" {
+			http.NotFound(w, r)
+			return
+		}
+	}
+	cachedPath := filepath.Join(h.iconsDir, filepath.FromSlash(name))
+	if info, err := os.Stat(cachedPath); err == nil && !info.IsDir() {
+		w.Header().Set("Cache-Control", "public, max-age=604800, immutable")
+		http.ServeFile(w, r, cachedPath)
+		return
+	}
+	// Non-self-hosted icons remain in the web build and are served from there.
+	webPath := filepath.Join(h.webIconsDir, filepath.FromSlash(name))
+	if info, err := os.Stat(webPath); err == nil && !info.IsDir() {
+		http.ServeFile(w, r, webPath)
+		return
+	}
+	http.NotFound(w, r)
+}
+
 func (h *Handler) pullIcons(w http.ResponseWriter, r *http.Request) {
 	if !h.owner(w, r) {
 		return
@@ -95,6 +138,13 @@ func (h *Handler) refreshIcons(parent context.Context) error {
 		}
 		return fmt.Errorf("install refreshed icons: %w", err)
 	}
+	manifest, err := os.ReadFile(filepath.Join(h.iconsDir, "index.json"))
+	if err != nil {
+		return fmt.Errorf("read refreshed icon manifest: %w", err)
+	}
+	h.iconManifestMu.Lock()
+	h.iconManifest = manifest
+	h.iconManifestMu.Unlock()
 	return nil
 }
 

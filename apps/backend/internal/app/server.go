@@ -383,6 +383,7 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 	}
 	systemHandler, err := systemapi.NewWithOptions(authenticateOwner(authStore), systemapi.Options{
 		Version: cfg.Version, GitHubRepo: cfg.GitHubRepo, DisableSignup: cfg.DisableSignup,
+		IconCacheDir: filepath.Join(cfg.DataDir, "icons"),
 	})
 	if err != nil {
 		_ = db.Close()
@@ -455,6 +456,7 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 	mux.Handle("/api/v1/activity", activityRealtimeHandler)
 	mux.Handle("/api/v1/integrations/{integrationId}/activities", activitiesHandler)
 	mux.Handle("/api/v1/wallpapers", wallpapersHandler)
+	mux.Handle("/icons/", systemHandler)
 	mux.Handle("/api/v1/appInfo", systemHandler)
 	mux.Handle("/api/v1/integrations/caldav/calendars", calendarHandler)
 	mux.Handle("/api/v1/integrations/caldav/events", calendarHandler)

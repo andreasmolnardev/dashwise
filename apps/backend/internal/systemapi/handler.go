@@ -18,19 +18,23 @@ import (
 )
 
 type Handler struct {
-	auth          resourceapi.Authenticate
-	client        *http.Client
-	mux           *http.ServeMux
-	iconsDir      string
-	iconsMu       sync.Mutex
-	versions      *VersionChecker
-	disableSignup bool
+	auth           resourceapi.Authenticate
+	client         *http.Client
+	mux            *http.ServeMux
+	iconsDir       string
+	webIconsDir    string
+	iconManifest   []byte
+	iconManifestMu sync.RWMutex
+	iconsMu        sync.Mutex
+	versions       *VersionChecker
+	disableSignup  bool
 }
 
 type Options struct {
 	Version       string
 	GitHubRepo    string
 	DisableSignup bool
+	IconCacheDir  string
 }
 
 func New(auth resourceapi.Authenticate) (http.Handler, error) {
@@ -49,10 +53,27 @@ func NewWithOptions(auth resourceapi.Authenticate, options Options) (*Handler, e
 	if webDist == "" {
 		webDist = "../../web/dist"
 	}
-	h := &Handler{auth: auth, client: &http.Client{Timeout: 8 * time.Second}, mux: http.NewServeMux(), iconsDir: filepath.Join(webDist, "icons"), versions: NewVersionChecker(options.Version, options.GitHubRepo), disableSignup: options.DisableSignup}
+	iconCacheDir := strings.TrimSpace(options.IconCacheDir)
+	if iconCacheDir == "" {
+		iconCacheDir = filepath.Join(webDist, "icons")
+	}
+	h := &Handler{auth: auth, client: &http.Client{Timeout: 8 * time.Second}, mux: http.NewServeMux(), iconsDir: iconCacheDir, webIconsDir: filepath.Join(webDist, "icons"), versions: NewVersionChecker(options.Version, options.GitHubRepo), disableSignup: options.DisableSignup}
+	if manifest, err := os.ReadFile(filepath.Join(h.iconsDir, "index.json")); err == nil {
+		h.iconManifest = manifest
+	}
+	h.mux.Handle("/icons/", http.StripPrefix("/icons/", http.HandlerFunc(h.serveIcon)))
 	h.mux.HandleFunc("GET /api/v1/appInfo", h.appInfo)
 	h.mux.HandleFunc("GET /api/v1/locations", h.locations)
 	h.mux.HandleFunc("GET /api/v1/jobs/pullIcons", h.pullIcons)
+	if len(h.iconManifest) == 0 {
+		go func() {
+			if !h.iconsMu.TryLock() {
+				return
+			}
+			defer h.iconsMu.Unlock()
+			_ = h.refreshIcons(context.Background())
+		}()
+	}
 	return h, nil
 }
 
