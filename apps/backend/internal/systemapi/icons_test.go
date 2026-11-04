@@ -9,6 +9,34 @@ import (
 	"testing"
 )
 
+func TestPrepareIconCacheRemovesPreviouslyBundledAssets(t *testing.T) {
+	root := t.TempDir()
+	oldIcon := filepath.Join(root, "svg", "old.svg")
+	if err := os.MkdirAll(filepath.Dir(oldIcon), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(oldIcon, []byte("old icon"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	manifest := filepath.Join(root, "index.json")
+	if err := os.WriteFile(manifest, []byte("[]"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := prepareIconCache(root); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(oldIcon); !os.IsNotExist(err) {
+		t.Fatalf("old full icon cache should be removed, stat err = %v", err)
+	}
+	if _, err := os.Stat(manifest); err != nil {
+		t.Fatalf("cached manifest should be preserved: %v", err)
+	}
+	if err := prepareIconCache(root); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestServeIconUsesCachedManifestAndAssets(t *testing.T) {
 	cacheDir := t.TempDir()
 	webDir := t.TempDir()
@@ -43,6 +71,33 @@ func TestServeIconUsesCachedManifestAndAssets(t *testing.T) {
 		if recorder.Code != http.StatusOK || strings.TrimSpace(recorder.Body.String()) != test.want {
 			t.Errorf("GET %s = (%d, %q), want (200, %q)", test.path, recorder.Code, recorder.Body.String(), test.want)
 		}
+	}
+}
+
+func TestServeIconFetchesAndCachesRequestedAssets(t *testing.T) {
+	requests := 0
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		if r.URL.Path != "/svg/requested.svg" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "image/svg+xml")
+		_, _ = w.Write([]byte("<svg>remote icon</svg>"))
+	}))
+	defer upstream.Close()
+
+	h := &Handler{iconsDir: t.TempDir(), iconFilesURL: upstream.URL + "/", iconClient: upstream.Client(), mux: http.NewServeMux()}
+	h.mux.Handle("/icons/", http.StripPrefix("/icons/", http.HandlerFunc(h.serveIcon)))
+	for i := 0; i < 2; i++ {
+		recorder := httptest.NewRecorder()
+		h.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/icons/svg/requested.svg", nil))
+		if recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), "remote icon") {
+			t.Fatalf("GET requested icon = (%d, %q), want cached remote icon", recorder.Code, recorder.Body.String())
+		}
+	}
+	if requests != 1 {
+		t.Fatalf("upstream requests = %d, want 1 after cache fill", requests)
 	}
 }
 

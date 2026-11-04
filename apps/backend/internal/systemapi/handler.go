@@ -18,16 +18,19 @@ import (
 )
 
 type Handler struct {
-	auth           resourceapi.Authenticate
-	client         *http.Client
-	mux            *http.ServeMux
-	iconsDir       string
-	webIconsDir    string
-	iconManifest   []byte
-	iconManifestMu sync.RWMutex
-	iconsMu        sync.Mutex
-	versions       *VersionChecker
-	disableSignup  bool
+	auth            resourceapi.Authenticate
+	client          *http.Client
+	mux             *http.ServeMux
+	iconsDir        string
+	webIconsDir     string
+	iconManifest    []byte
+	iconManifestMu  sync.RWMutex
+	iconFilesURL    string
+	iconManifestURL string
+	iconClient      *http.Client
+	iconsMu         sync.Mutex
+	versions        *VersionChecker
+	disableSignup   bool
 }
 
 type Options struct {
@@ -56,8 +59,10 @@ func NewWithOptions(auth resourceapi.Authenticate, options Options) (*Handler, e
 	iconCacheDir := strings.TrimSpace(options.IconCacheDir)
 	if iconCacheDir == "" {
 		iconCacheDir = filepath.Join(webDist, "icons")
+	} else if err := prepareIconCache(iconCacheDir); err != nil {
+		return nil, fmt.Errorf("prepare lazy icon cache: %w", err)
 	}
-	h := &Handler{auth: auth, client: &http.Client{Timeout: 8 * time.Second}, mux: http.NewServeMux(), iconsDir: iconCacheDir, webIconsDir: filepath.Join(webDist, "icons"), versions: NewVersionChecker(options.Version, options.GitHubRepo), disableSignup: options.DisableSignup}
+	h := &Handler{auth: auth, client: &http.Client{Timeout: 8 * time.Second}, mux: http.NewServeMux(), iconsDir: iconCacheDir, webIconsDir: filepath.Join(webDist, "icons"), iconFilesURL: iconFilesURL, iconManifestURL: iconManifestURL, iconClient: &http.Client{Timeout: 30 * time.Second}, versions: NewVersionChecker(options.Version, options.GitHubRepo), disableSignup: options.DisableSignup}
 	if manifest, err := os.ReadFile(filepath.Join(h.iconsDir, "index.json")); err == nil {
 		h.iconManifest = manifest
 	}
@@ -65,15 +70,13 @@ func NewWithOptions(auth resourceapi.Authenticate, options Options) (*Handler, e
 	h.mux.HandleFunc("GET /api/v1/appInfo", h.appInfo)
 	h.mux.HandleFunc("GET /api/v1/locations", h.locations)
 	h.mux.HandleFunc("GET /api/v1/jobs/pullIcons", h.pullIcons)
-	if len(h.iconManifest) == 0 {
-		go func() {
-			if !h.iconsMu.TryLock() {
-				return
-			}
-			defer h.iconsMu.Unlock()
-			_ = h.refreshIcons(context.Background())
-		}()
-	}
+	go func() {
+		if !h.iconsMu.TryLock() {
+			return
+		}
+		defer h.iconsMu.Unlock()
+		_ = h.refreshIcons(context.Background())
+	}()
 	return h, nil
 }
 
