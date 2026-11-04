@@ -223,7 +223,81 @@ func (s *Store) Initialize(ctx context.Context) error {
 			_, err := tx.ExecContext(ctx, `DROP TABLE IF EXISTS link_items; DROP TABLE IF EXISTS links_folders; DROP TABLE IF EXISTS links_tags; DROP TABLE IF EXISTS links_collections;`)
 			return err
 		},
+	}, {
+		ID: "0022_links_development_default_links", Name: "track development starter link seeding",
+		Up: func(ctx context.Context, tx *sql.Tx) error {
+			_, err := tx.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS links_development_seed_state(owner_id TEXT NOT NULL,seed_key TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(owner_id,seed_key))`)
+			return err
+		},
+		Down: func(ctx context.Context, tx *sql.Tx) error {
+			_, err := tx.ExecContext(ctx, `DROP TABLE IF EXISTS links_development_seed_state`)
+			return err
+		},
 	}})
+}
+
+// EnsureDevelopmentDefaultLinks creates starter Home links once for the local development account.
+// Existing Home items are preserved, and the seed marker prevents deleted defaults from returning.
+func (s *Store) EnsureDevelopmentDefaultLinks(ctx context.Context, ownerID string) error {
+	if err := requireOwner(ownerID); err != nil {
+		return err
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	var seeded int
+	err = tx.QueryRowContext(ctx, `SELECT 1 FROM links_development_seed_state WHERE owner_id=? AND seed_key='home-links-v1'`, ownerID).Scan(&seeded)
+	if err == nil {
+		return tx.Commit()
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+
+	var collectionID string
+	err = tx.QueryRowContext(ctx, `SELECT id FROM links_collections WHERE owner_id=? AND type='home'`, ownerID).Scan(&collectionID)
+	if errors.Is(err, sql.ErrNoRows) {
+		collectionID, err = newID()
+		if err != nil {
+			return err
+		}
+		now := timestamp()
+		if _, err := tx.ExecContext(ctx, `INSERT INTO links_collections(id,owner_id,name,description,icon,type,created_at,updated_at) VALUES(?,?, 'Home','','','home',?,?)`, collectionID, ownerID, now, now); err != nil {
+			return fmt.Errorf("create development Home collection: %w", err)
+		}
+	} else if err != nil {
+		return err
+	}
+
+	var existingItems int
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM link_items WHERE owner_id=? AND list_id=?`, ownerID, collectionID).Scan(&existingItems); err != nil {
+		return err
+	}
+	if existingItems == 0 {
+		starterLinks := []ItemInput{
+			{URL: "https://www.google.com", Title: "Google", IconURL: "/icons/svg/google.svg", Collection: collectionID, Position: 0},
+			{URL: "https://www.youtube.com", Title: "YouTube", IconURL: "/icons/svg/youtube.svg", Collection: collectionID, Position: 1},
+			{URL: "https://github.com", Title: "GitHub", IconURL: "/icons/svg/github.svg", Collection: collectionID, Position: 2},
+			{URL: "https://www.wikipedia.org", Title: "Wikipedia", IconURL: "/icons/svg/wikipedia.svg", Collection: collectionID, Position: 3},
+		}
+		for _, link := range starterLinks {
+			id, err := newID()
+			if err != nil {
+				return err
+			}
+			now := timestamp()
+			if _, err := tx.ExecContext(ctx, `INSERT INTO link_items(id,owner_id,list_id,url,title,icon_url,description,folder_id,position,favorite,tags_json,secondary_urls_json,created_at,updated_at) VALUES(?,?,?,?,?,?,'','',?,0,'[]','[]',?,?)`, id, ownerID, collectionID, link.URL, link.Title, link.IconURL, link.Position, now, now); err != nil {
+				return fmt.Errorf("seed development Home link %q: %w", link.Title, err)
+			}
+		}
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO links_development_seed_state(owner_id,seed_key,created_at) VALUES(?,'home-links-v1',?)`, ownerID, timestamp()); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (s *Store) HomeCollection(ctx context.Context, ownerID string) (Collection, error) {
