@@ -387,6 +387,7 @@ export type ChangePasswordError = {
 export type ValidateAuthTokenSuccess = {
   success: true;
   token: string;
+  sessionId: string;
   user: AuthUserRecord;
 };
 
@@ -423,7 +424,10 @@ export async function signupUserAction(payload: { _name?: string; email: string;
 }
 
 export async function validateAuthTokenAction(auth: ActionAuth): Promise<ValidateAuthTokenSuccess> {
-  return extractData(await postAuthValidateAuth({ body: auth, headers: authHeaders(auth) })) as unknown as ValidateAuthTokenSuccess;
+  const headers: Record<string, string> = {};
+  if (auth.token) headers.Authorization = `Bearer ${auth.token}`;
+  if (auth.sessionId) headers["X-Session-Id"] = auth.sessionId;
+  return extractData(await postAuthValidateAuth({ body: auth, headers: Object.keys(headers).length ? headers : undefined })) as unknown as ValidateAuthTokenSuccess;
 }
 
 export async function deleteAccountAction(auth: ActionAuth, payload: { email: string; password: string; totp?: string }) {
