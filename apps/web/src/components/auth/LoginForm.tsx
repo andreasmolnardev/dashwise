@@ -243,7 +243,7 @@ export default function LoginCard() {
         </form>
       </CardContent>
       {loginStep === "credentials" && (
-        <CardFooter className="flex-col gap-2">
+        <CardFooter className="-mt-4 flex-col gap-2">
           <Button variant="outline" className="w-full frosted">
             <Link to="/auth/signup">Sign up instead</Link>
           </Button>
