@@ -557,6 +557,36 @@ func (s *Store) ExchangeSSOTicket(ctx context.Context, ticket string) (AuthResul
 	return s.createSession(ctx, user)
 }
 
+// CreateDevelopmentSession creates a token for the reserved local-development test user.
+// Password login is disabled for this account; production callers must never expose it.
+func (s *Store) CreateDevelopmentSession(ctx context.Context) (AuthResult, error) {
+	const email = "dev@dashwise.test"
+	now := s.now().UTC().Format(time.RFC3339Nano)
+	userID, err := randomID(16)
+	if err != nil {
+		return AuthResult{}, err
+	}
+	if _, err := s.db.ExecContext(ctx, `INSERT OR IGNORE INTO auth_users(id,email,name,password_hash,created_at,updated_at,password_login_enabled) VALUES(?,?,?,'disabled',?,?,0)`, userID, email, "Dashwise Dev Test", now, now); err != nil {
+		return AuthResult{}, fmt.Errorf("create development test user: %w", err)
+	}
+	var user User
+	var createdAt, updatedAt string
+	if err := s.db.QueryRowContext(ctx, `SELECT id,email,name,created_at,updated_at FROM auth_users WHERE email=? COLLATE NOCASE`, email).Scan(&user.ID, &user.Email, &user.Name, &createdAt, &updatedAt); err != nil {
+		return AuthResult{}, fmt.Errorf("load development test user: %w", err)
+	}
+	if user.CreatedAt, err = parseTime(createdAt); err != nil {
+		return AuthResult{}, err
+	}
+	if user.UpdatedAt, err = parseTime(updatedAt); err != nil {
+		return AuthResult{}, err
+	}
+	user, err = s.loadProperties(ctx, user)
+	if err != nil {
+		return AuthResult{}, err
+	}
+	return s.createSession(ctx, user)
+}
+
 func (s *Store) Signup(ctx context.Context, input SignupInput) (AuthResult, error) {
 	if s.disableSignup {
 		return AuthResult{}, ErrSignupDisabled

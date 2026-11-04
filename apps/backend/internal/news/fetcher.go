@@ -20,8 +20,10 @@ import (
 const maxFeedResponseBytes = 5 << 20
 
 var (
-	tagPattern   = regexp.MustCompile(`(?is)<(script|style)\b[^>]*>.*?</\1\s*>|<[^>]+>`)
-	spacePattern = regexp.MustCompile(`\s+`)
+	scriptPattern = regexp.MustCompile(`(?is)<script\b[^>]*>.*?</script\s*>`)
+	stylePattern  = regexp.MustCompile(`(?is)<style\b[^>]*>.*?</style\s*>`)
+	tagPattern    = regexp.MustCompile(`(?is)<[^>]+>`)
+	spacePattern  = regexp.MustCompile(`\s+`)
 )
 
 type Fetcher struct {
@@ -323,6 +325,8 @@ func publicIP(ip net.IP) bool {
 	return ip != nil && ip.IsGlobalUnicast() && !ip.IsPrivate() && !ip.IsLoopback() && !ip.IsLinkLocalUnicast() && !ip.IsLinkLocalMulticast() && !ip.IsUnspecified()
 }
 func cleanText(value string) string {
+	value = scriptPattern.ReplaceAllString(value, " ")
+	value = stylePattern.ReplaceAllString(value, " ")
 	value = tagPattern.ReplaceAllString(value, " ")
 	value = html.UnescapeString(value)
 	return strings.TrimSpace(spacePattern.ReplaceAllString(value, " "))

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"syscall"
@@ -29,6 +30,9 @@ func main() {
 	errCh := make(chan error, 1)
 	go func() {
 		logger.Info("starting Dashwise Go backend", "address", cfg.Address, "data_dir", cfg.DataDir)
+		if token := application.DevelopmentLoginToken(); token != "" {
+			logger.Info("development login", "url", "http://localhost:5173/?loginToken="+url.QueryEscape(token))
+		}
 		errCh <- application.ListenAndServe()
 	}()
 
