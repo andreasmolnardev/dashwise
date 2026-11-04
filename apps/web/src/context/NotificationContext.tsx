@@ -11,6 +11,7 @@ export type NotificationOptions = {
   description?: string;
   variant?: NotificationVariant;
   duration?: number;
+  action?: { label: string; onClick: () => void };
 };
 
 type Notification = NotificationOptions & {
@@ -80,6 +81,18 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
               <AlertTitle className="text-(--text-on-frosted)">{notification.title}</AlertTitle>
               {notification.description && (
                 <AlertDescription className="text-(--text-on-frosted)">{notification.description}</AlertDescription>
+              )}
+              {notification.action && (
+                <button
+                  type="button"
+                  className="mt-2 text-sm font-medium underline underline-offset-4 hover:opacity-80"
+                  onClick={() => {
+                    notification.action?.onClick();
+                    dismiss(notification.id);
+                  }}
+                >
+                  {notification.action.label}
+                </button>
               )}
             </div>
             <button
