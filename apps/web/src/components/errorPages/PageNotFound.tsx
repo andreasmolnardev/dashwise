@@ -6,7 +6,7 @@ import { createHomePageAction, validateAuthTokenAction } from '@/lib/apiClient';
 import useAuth from "@/context/useAuth";
 import {
 	Card,
-	CardContent,
+
 	CardDescription,
 	CardFooter,
 	CardHeader,
@@ -80,12 +80,9 @@ export default function PageNotFound({ pageName }: PageNotFoundProps) {
 						Page not found
 					</CardTitle>
 					<CardDescription>
-						We couldn't find the page you're looking for. <br />
+						We could not find the page you are looking for. <br />
 						{" "}
-						Please contact your admin if the error persists. <br />
-						{" "}
-						Or if you're upgrading from an older versions run
-						migrations first.
+						Please contact your admin if the error persists.
 					</CardDescription>
 				</CardHeader>
 				<CardFooter className="flex flex-col items-center gap-4">
@@ -109,20 +106,6 @@ export default function PageNotFound({ pageName }: PageNotFoundProps) {
 											: "Create Home Page"}
 									</Button>
 
-									<Link
-										to="/migrate"
-										style={{
-											display: "inline-block",
-											padding: "10px 16px",
-											background: "transparent",
-											color: "#0b5fff",
-											border: "1px solid #0b5fff",
-											borderRadius: 6,
-											textDecoration: "none",
-										}}
-									>
-										Go to Migrate
-									</Link>
 								</>
 							)
 							: (
