@@ -2,6 +2,15 @@
 
 This is a Bun monorepo with a React/Vite frontend and a Go backend. The Go server is the source of truth for API behavior and persistence.
 
+## Project Knowledge (Load Progressively)
+
+- [`GLOSSARY.md`](GLOSSARY.md) — Canonical domain terminology. Consult when naming concepts, writing specs, or resolving ambiguous terms.
+- [`ARCHITECTURE.md`](ARCHITECTURE.md) — Current system structure, modules, data flows, and deployment. Consult before architectural or cross-layer changes.
+- [`design.md`](design.md) — Visual identity, tokens, glassmorphism rules, and UI conventions. Consult for all frontend UI work.
+- [`docs/adr/`](docs/adr/) — Architectural Decision Records for significant trade-offs.
+- [`plans/active/`](plans/active/) and [`plans/archive/`](plans/archive/) — Canonical Git-based implementation plans.
+- `docs/` — Topic-specific references (e.g., `docs/Integrations.md`, `docs/Development.md`, `docs/ActivityLayer.md`). Load only the doc relevant to the task.
+
 ## Project layout
 
 - `apps/web` — the retained React SPA and Vite build.
@@ -26,7 +35,11 @@ This is a Bun monorepo with a React/Vite frontend and a Go backend. The Go serve
 ## Useful commands
 
 - `bun install`
-- `bun run dev`
-- `bun run build`
-- `go build ./...` from `apps/backend`
-- `go vet ./...` from `apps/backend`
+- `bun run dev` — Go backend (`:3000`) + Vite web app (`:5173`)
+- `bun run build` — Build all workspaces
+- `bun run lint` / `bun run typecheck` / `bun run test`
+- `bun run generate` — Regenerate OpenAPI JSON, TypeScript types, and API SDK from `apps/backend/openapi.yaml`
+- `bun run check` — Runs `lint`, `typecheck`, and `check:generated`
+- `bun run build:go-sdk-bundles` — Rebuild Go-embedded SDK integration bundles
+- `bun run dev:testenv` — Boot disposable Docker test environment (`GET /api/v1/appConfig` for readiness)
+- `go build ./...` and `go vet ./...` and `go test ./...` from `apps/backend`
