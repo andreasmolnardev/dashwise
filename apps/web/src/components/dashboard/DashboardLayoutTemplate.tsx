@@ -3,18 +3,23 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Icon } from "@iconify-icon/react";
-import { Edit3, EyeOff, Maximize2, MoreHorizontal, RefreshCw } from "lucide-react";
+import { DndContext, PointerSensor, KeyboardSensor, closestCenter, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { SortableContext, useSortable, verticalListSortingStrategy, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { AddToPageModal } from "./AddToPageModal";
+import { EditPageLayoutModal } from "./EditPageLayoutModal";
+import { EditWidgetModal } from "./EditWidgetModal";
+import { buildPageConfigPatch, createWidgetId, enabledColumnsFromTemplate, flattenWidgetCatalog, inferTemplateFromColumns, moveItem, normalizeColumns, readClockGlanceables, type ColumnWidget, type TemplateId, type WidgetCatalogItem, type WidgetDefinition } from "@/components/settings/pages/utils";
+import { MaterialSymbolsIcon } from "@dashwise/ui";
 import PagesTabs from "../PagesTabs";
-import UpdateDetailsDialogComponent from "./UpdateDetailsDialog";
+import SearchBar from "../widgets/SearchBar";
 import QuickLaunchPopover from "./QuickLaunchPopover";
 import useAuth from "@/context/useAuth";
 import { useActivity } from "@/context/ActivityContext";
-import { getPageIntegrationDataAction } from '@/lib/apiClient';
+import { getPageIntegrationDataAction, getUserWidgetsAction, updatePageConfigAction } from '@/lib/apiClient';
 import { renderWidget } from "../widgets/Widget";
 import PageNotFound from "../errorPages/PageNotFound";
 import { primePageIntegrationConsumerCache, registerPageIntegrationSession, updatePageIntegrationConsumerCache } from "@/lib/pageIntegrationDataCache";
-import config from "@/lib/config";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -288,6 +293,23 @@ function sortWidgetEntries(entries: Record<string, any>) {
     );
 }
 
+function EditableColumn({ column, children, empty }: { column: Column; children: ReactNode; empty: boolean }) {
+    const { setNodeRef, isOver } = useDroppable({ id: `column:${column}` });
+    return <div ref={setNodeRef} className="min-h-12">{children}{empty && <div className={`rounded-xl border border-dashed border-white/20 p-4 text-center text-xs text-white/50 ${isOver ? "bg-white/10" : ""}`}>Drop a widget here</div>}</div>;
+}
+
+function EditableWidget({ widget, name, onEdit, onDelete, children }: { widget: ColumnWidget; name: string; onEdit: () => void; onDelete: () => void; children: ReactNode }) {
+    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: widget.id });
+    return <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : undefined }}>
+        <div className="frosted mb-1 flex h-8 items-center gap-1 rounded-lg px-2 text-sm">
+            <button type="button" aria-label={`Move ${name}`} className="cursor-grab touch-none" {...attributes} {...listeners}><MaterialSymbolsIcon name="drag_indicator" size={18} /></button>
+            <span className="min-w-0 flex-1 truncate">{name}</span>
+            <button type="button" aria-label={`Edit ${name}`} onClick={onEdit}><MaterialSymbolsIcon name="edit" size={17} /></button>
+            <button type="button" aria-label={`Delete ${name}`} onClick={onDelete}><MaterialSymbolsIcon name="delete" size={17} /></button>
+        </div>{children}
+    </div>;
+}
+
 export default function DashboardLayoutTemplate({
     config,
     pageName,
@@ -305,6 +327,88 @@ export default function DashboardLayoutTemplate({
         readFrameDisplayRules(user?.screensaverPreferences as Record<string, any> | undefined),
     );
     const openFromURL = searchParams.get("search") === "1";
+    const [editing, setEditing] = useState(searchParams.get("edit") === "1");
+    const [addOpen, setAddOpen] = useState(false);
+    const [layoutOpen, setLayoutOpen] = useState(false);
+    const [saveError, setSaveError] = useState(false);
+    const [editingWidgetId, setEditingWidgetId] = useState<string | null>(null);
+    const [catalog, setCatalog] = useState<WidgetCatalogItem[]>([]);
+    const [template, setTemplate] = useState<TemplateId>(() => config?.template ?? inferTemplateFromColumns(config?.columns));
+    const [editableColumns, setEditableColumns] = useState(() => normalizeColumns(config));
+    const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
+    const handledWidgetRequest = useRef<string | null>(null);
+    const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+    const enabledColumns = enabledColumnsFromTemplate(template);
+    const isModern = template === "modern";
+
+    useEffect(() => {
+        setTemplate(config?.template ?? inferTemplateFromColumns(config?.columns));
+        setEditableColumns(normalizeColumns(config));
+    }, [config, pageName]);
+    useEffect(() => {
+        let cancelled = false;
+        void withAuth((auth) => getUserWidgetsAction(auth)).then((data) => {
+            if (!cancelled) setCatalog(flattenWidgetCatalog((data ?? {}) as Record<string, WidgetDefinition[]>));
+        }).catch((error) => console.error("Failed to load widget catalog", error));
+        return () => { cancelled = true; };
+    }, [withAuth]);
+    useEffect(() => {
+        if (searchParams.get("edit") === "1") setEditing(true);
+    }, [searchParams]);
+    useEffect(() => {
+        const request = searchParams.get("editWidget");
+        if (!request) { handledWidgetRequest.current = null; return; }
+        const requestKey = `${pageName ?? "home"}:${request}`;
+        if (handledWidgetRequest.current === requestKey) return;
+        const [column, key, index] = request.split(":");
+        const candidates = editableColumns[column as Column] ?? Object.values(editableColumns).flat();
+        const widget = candidates.find((item, i) => (item.id === request || item.configKey === key || item.type === key) && (index === undefined || i === Number(index))) ?? candidates.find((item) => item.id === request || item.configKey === request || item.type === request);
+        if (widget) { handledWidgetRequest.current = requestKey; setEditingWidgetId(widget.id); }
+    }, [searchParams, editableColumns, pageName]);
+    useEffect(() => {
+        if (!editing || addOpen || layoutOpen || editingWidgetId) return;
+        const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") setEditing(false); };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, [editing, addOpen, layoutOpen, editingWidgetId]);
+    const persist = (nextTemplate: TemplateId, nextColumns: Record<Column, ColumnWidget[]>) => {
+        setTemplate(nextTemplate);
+        setEditableColumns(nextColumns);
+        const clock = readClockGlanceables(nextColumns, []);
+        const style = nextColumns.middle.find((widget) => widget.type === "main-clock")?.properties?.["clock-style"] ?? {};
+        const patch = buildPageConfigPatch(nextTemplate, nextColumns, clock.selected, clock.map, clock.intervals, style);
+        // The API replaces the full configuration; retain unrelated page settings and
+        // the clock's existing glanceables unless they were edited in the modal.
+        for (const column of COLUMN_ORDER) {
+            for (const widget of nextColumns[column]) {
+                const key = widget.configKey ?? widget.type;
+                if (widget.type === "main-clock" && patch.columns[column]?.[key]) {
+                    if (widget.properties.glanceables === undefined) delete patch.columns[column][key].glanceables;
+                    else patch.columns[column][key].glanceables = widget.properties.glanceables;
+                    if (widget.properties["clock-style"] === undefined) delete patch.columns[column][key]["clock-style"];
+                    else patch.columns[column][key]["clock-style"] = widget.properties["clock-style"];
+                }
+            }
+        }
+        saveQueue.current = saveQueue.current.catch(() => undefined).then(() => withAuth((auth) => updatePageConfigAction(auth, pageName, { ...config, ...patch }))).then(() => setSaveError(false)).catch((error) => { setSaveError(true); console.error("Failed to save page", error); });
+    };
+    const editingWidget = Object.values(editableColumns).flat().find((widget) => widget.id === editingWidgetId) ?? null;
+    const widgetDefinition = (widget: ColumnWidget) => catalog.find((item) => item.key === widget.type && (item.integrationId ? `${item.integrationId}#${item.key}` === widget.configKey : true));
+    const modalWidget = useMemo(() => {
+        if (!editingWidget) return null;
+        const definition = catalog.find((item) => item.key === editingWidget.type && (item.integrationId ? `${item.integrationId}#${item.key}` === editingWidget.configKey : true));
+        const schema = definition?.sdkConfigSchema?.properties ?? definition?.input ?? {};
+        const keys = Object.keys(schema as Record<string, unknown>);
+        if (editingWidget.type === "shortcuts") keys.push("shortcutIds");
+        const input = Object.fromEntries(keys.filter((key) => key in editingWidget.properties).map((key) => [key, editingWidget.properties[key]]));
+        return { ...editingWidget, input: { ...input, ...editingWidget.input } };
+    }, [editingWidget, catalog]);
+    const handleDragEnd = ({ active, over }: DragEndEvent) => {
+        if (!over || active.id === over.id) return;
+        const overId = String(over.id);
+        const target = overId.startsWith("column:") ? overId.slice(7) as Column : COLUMN_ORDER.find((column) => editableColumns[column].some((widget) => widget.id === overId));
+        if (target && enabledColumns.includes(target)) persist(template, moveItem(editableColumns, String(active.id), overId, target));
+    };
     const hasSearchBarWidget = useMemo(() => {
         const columns = config?.columns as
             | Record<Column, Record<string, any>>
@@ -313,13 +417,14 @@ export default function DashboardLayoutTemplate({
         if (!columns) return false;
 
         return COLUMN_ORDER.some((columnName) => {
+            if (isModern && columnName !== "middle") return false;
             const entries = columns[columnName];
             return !!entries && typeof entries === "object" &&
                 Object.keys(entries).some((entryKey) =>
                     entryKey === "search-bar"
                 );
         });
-    }, [config]);
+    }, [config, isModern]);
 
     const containerRef = useRef<HTMLDivElement | null>(null);
     const [activePanel, setActivePanel] = useState<number>(1);
@@ -380,9 +485,7 @@ export default function DashboardLayoutTemplate({
         };
     }, [frameRules.inactivityPageId, frameRules.inactivityTimeout, navigate]);
 
-    const columns = config?.columns as
-        | Record<Column, Record<string, any>>
-        | undefined;
+    const columns = useMemo(() => Object.fromEntries(COLUMN_ORDER.map((column) => [column, Object.fromEntries(editableColumns[column].map((widget, index) => [widget.configKey ?? widget.type, { ...widget.properties, ...widget.input, index }]))])) as Record<Column, Record<string, any>>, [editableColumns]);
 
     const refreshPageIntegrationData = useCallback(async () => {
         const response = await withAuth((auth) =>
@@ -410,9 +513,9 @@ export default function DashboardLayoutTemplate({
         if (!el) return;
         if (window.innerWidth >= 768) return;
         const width = el.clientWidth || window.innerWidth;
-        el.scrollTo({ left: width, behavior: "auto" });
+        el.scrollTo({ left: isModern ? 0 : width, behavior: "auto" });
         setActivePanel(1);
-    }, [pageName]);
+    }, [pageName, isModern]);
 
     // Track active panel on scroll
     useEffect(() => {
@@ -423,7 +526,7 @@ export default function DashboardLayoutTemplate({
             cancelAnimationFrame(raf);
             raf = requestAnimationFrame(() => {
                 const width = el.clientWidth || window.innerWidth;
-                const idx = Math.round(el.scrollLeft / width);
+                const idx = isModern ? 1 : Math.round(el.scrollLeft / width);
                 setActivePanel(Math.min(2, Math.max(0, idx)));
             });
         };
@@ -433,12 +536,12 @@ export default function DashboardLayoutTemplate({
             el.removeEventListener("scroll", onScroll);
             cancelAnimationFrame(raf);
         };
-    }, []);
+    }, [isModern]);
 
     // Mobile touch snap
     useEffect(() => {
         const el = containerRef.current;
-        if (!el || window.innerWidth >= 768) return;
+        if (!el || isModern || window.innerWidth >= 768) return;
 
         let rafId: number | null = null;
         let timeoutId: number | null = null;
@@ -533,7 +636,7 @@ export default function DashboardLayoutTemplate({
             if (rafId) cancelAnimationFrame(rafId);
             if (timeoutId) clearTimeout(timeoutId);
         };
-    }, []);
+    }, [isModern]);
 
     // Height ref callbacks for $ref system
     const getHeightRefCallback = useCallback((key: string) => {
@@ -657,7 +760,8 @@ export default function DashboardLayoutTemplate({
     };
 
     const editWidgetProperties = (columnName: Column, entryKey: string, entryIndex: number) => {
-        navigate(`/settings/pages?editPage=${encodeURIComponent(pageName ?? "home")}&editWidget=${encodeURIComponent(`${columnName}:${entryKey}:${entryIndex}`)}`);
+        const widget = editableColumns[columnName][entryIndex] ?? editableColumns[columnName].find((item) => item.configKey === entryKey || item.type === entryKey);
+        if (widget) setEditingWidgetId(widget.id);
     };
 
     const selectPanel = useCallback((panel: number) => {
@@ -722,7 +826,7 @@ export default function DashboardLayoutTemplate({
                 {darkenOnMenu && state.menuOpen && (
                     <div className="pointer-events-none absolute inset-0 z-10 rounded-xl bg-black/50" />
                 )}
-                {showMenu && (
+                {showMenu && !editing && (
                     <div className="absolute right-2 top-2 z-30 opacity-0 transition-opacity group-hover/widget-menu:opacity-100 focus-within:opacity-100">
                         <DropdownMenu
                             open={state.menuOpen}
@@ -734,29 +838,29 @@ export default function DashboardLayoutTemplate({
                                     aria-label="Widget options"
                                     className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-black/35 text-white shadow-lg backdrop-blur-md transition hover:bg-black/55 focus:outline-none focus:ring-2 focus:ring-white/40"
                                 >
-                                    <MoreHorizontal className="h-4 w-4" />
+                                    <MaterialSymbolsIcon name="more_horiz" size={16} />
                                 </button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="frosted min-w-44 text-foreground">
                                 <DropdownMenuItem onClick={() => refreshWidget(baseKey)}>
-                                    <RefreshCw className="h-4 w-4" />
+                                    <MaterialSymbolsIcon name="refresh" size={16} />
                                     Refresh data
                                 </DropdownMenuItem>
                                 {onEditProperties && (
                                     <DropdownMenuItem onClick={onEditProperties}>
-                                        <Edit3 className="h-4 w-4" />
+                                        <MaterialSymbolsIcon name="edit" size={16} />
                                         Edit properties
                                     </DropdownMenuItem>
                                 )}
                                 <DropdownMenuItem onClick={() => resizeWidget(baseKey)}>
-                                    <Maximize2 className="h-4 w-4" />
+                                    <MaterialSymbolsIcon name="open_in_full" size={16} />
                                     Resize widget
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                     disabled={dashboardPrivacyMode}
                                     onClick={() => toggleWidgetBlur(baseKey)}
                                 >
-                                    <EyeOff className="h-4 w-4" />
+                                    <MaterialSymbolsIcon name="visibility_off" size={16} />
                                     {dashboardPrivacyMode
                                         ? "Privacy mode enabled"
                                         : state.blurred
@@ -856,10 +960,11 @@ export default function DashboardLayoutTemplate({
                         baseKey,
                         wrapperClass,
                         maxHeight: maxWidgetHeight,
-                        showMenu: false,
+                        onEditProperties: () => editWidgetProperties(columnName, entryKey, entryIndex),
                         privacyTargetSelector: false,
                         children: renderWidget({
                             type: "link-view",
+                            params: cfg,
                         }),
                     })
                 );
@@ -950,13 +1055,16 @@ export default function DashboardLayoutTemplate({
     };
 
     const renderColumn = (columnName: Column) => {
+        if (!enabledColumns.includes(columnName)) {
+            return <div key={columnName} aria-hidden="true" className="hidden md:block pointer-events-none" />;
+        }
         const entries = columns?.[columnName];
         const sortedEntries = entries && typeof entries === "object" ? sortWidgetEntries(entries) : [];
         return (
             <div
                 key={columnName}
                 id={COLUMN_PANEL_IDS[columnName]}
-                className={COLUMN_CLASSNAME[columnName]}
+                className={`${COLUMN_CLASSNAME[columnName]} ${columnName !== "middle" && !isLoading && sortedEntries.length === 0 && !editing ? "md:invisible md:p-0" : ""}`}
                 style={{ scrollSnapStop: "always", touchAction: "pan-x" }}
             >
                 {isLoading
@@ -964,14 +1072,16 @@ export default function DashboardLayoutTemplate({
                         renderColumnSkeleton(columnName)
                     )
                     : (
-                        sortedEntries.map(([key, cfg], index) =>
-                            renderWidgetEntry(
-                                columnName,
-                                key,
-                                cfg as Record<string, any>,
-                                index,
-                            ),
-                        )
+                        editing ? <EditableColumn column={columnName} empty={editableColumns[columnName].length === 0}>
+                            <SortableContext items={editableColumns[columnName].map((widget) => widget.id)} strategy={verticalListSortingStrategy}>
+                                {editableColumns[columnName].map((widget, index) => <EditableWidget key={widget.id} widget={widget} name={widgetDefinition(widget)?.name ?? widget.type} onEdit={() => setEditingWidgetId(widget.id)} onDelete={() => persist(template, { ...editableColumns, [columnName]: editableColumns[columnName].filter((item) => item.id !== widget.id) })}>
+                                    {renderWidgetEntry(columnName, widget.type, { ...widget.properties, ...widget.input, configKey: widget.configKey }, index)}
+                                </EditableWidget>)}
+                            </SortableContext>
+                        </EditableColumn> : sortedEntries.map(([key, cfg], index) => {
+                            const widget = editableColumns[columnName][index];
+                            return renderWidgetEntry(columnName, widget?.type ?? key, { ...(cfg as Record<string, any>), configKey: widget?.configKey }, index);
+                        })
                     )}
             </div>
         );
@@ -984,26 +1094,40 @@ export default function DashboardLayoutTemplate({
     return (
         <>
             <div className="grid grid-rows-[minmax(0,1fr)_36px] h-dvh pt-5 p-2 overflow-x-hidden text-(--surface-foreground) bg-(--surface)">
-                <main
+                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}><main
                     id="page-content-container"
                     ref={containerRef}
                     className="
                     flex snap-x snap-mandatory overflow-x-auto touch-pan-x overflow-y-auto scrollbar-hidden md:scrollbar-auto md:overflow-x-hidden
-                    md:grid md:grid-cols-[25%_1fr_25%] min-h-0 overscroll-none
+                    md:grid md:grid-cols-[var(--dashboard-columns)] min-h-0 overscroll-none
                 "
-                    style={layoutStyleVars}
+                    style={{ ...layoutStyleVars, "--dashboard-columns": isModern ? "15% minmax(0, 1fr) 15%" : `${isLoading || (editing && enabledColumns.includes("left")) || Object.keys(columns?.left ?? {}).length ? "25%" : "0px"} minmax(0, 1fr) ${isLoading || (editing && enabledColumns.includes("right")) || Object.keys(columns?.right ?? {}).length ? "25%" : "0px"}` } as CSSProperties}
                 >
                     {COLUMN_ORDER.map(renderColumn)}
-                </main>
+                </main></DndContext>
 
                 <BottomNavbar
+                    editing={editing} pageName={pageName} onAdd={() => setAddOpen(true)} onEdit={() => setEditing(true)} onDone={() => setEditing(false)} onEditLayout={() => setLayoutOpen(true)}
                     activePanel={activePanel}
-                    columns={columns}
+                    columns={isModern ? undefined : columns}
                     onSelectPanel={selectPanel}
                     showSmartFrameButton={frameRules.showButton === true}
                     manualFramePath={frameRoute(frameRules.manualPageId)}
                 />
             </div>
+            {saveError && <div role="alert" className="frosted fixed bottom-16 right-4 z-50 rounded-lg p-3 text-sm">Could not save page changes. Try another edit to retry.</div>}
+            <AddToPageModal open={addOpen} onOpenChange={setAddOpen} enabledColumns={enabledColumns} onAddWidget={(item, column) => {
+                const widget: ColumnWidget = { id: createWidgetId(), type: item.key, configKey: item.integrationId ? `${item.integrationId}#${item.key}` : item.key, properties: {} };
+                if (Object.values(editableColumns).flat().some((existing) => (existing.configKey ?? existing.type) === widget.configKey)) return;
+                persist(template, { ...editableColumns, [column]: [...editableColumns[column], widget] });
+            }} onLinkSaved={() => { void refreshPageIntegrationData(); }} />
+            <EditPageLayoutModal open={layoutOpen} onOpenChange={setLayoutOpen} template={template} onSelectTemplate={(next) => {
+                const enabled = enabledColumnsFromTemplate(next);
+                const nextColumns = { left: [...editableColumns.left], middle: [...editableColumns.middle], right: [...editableColumns.right] };
+                for (const column of COLUMN_ORDER) if (!enabled.includes(column)) { nextColumns.middle.push(...nextColumns[column]); nextColumns[column] = []; }
+                persist(next, nextColumns);
+            }} />
+            <EditWidgetModal open={!!editingWidget} onOpenChange={(open) => { if (!open) setEditingWidgetId(null); }} widget={modalWidget} widgetDefinition={editingWidget ? widgetDefinition(editingWidget) : undefined} onSave={(updated) => persist(template, Object.fromEntries(COLUMN_ORDER.map((column) => [column, editableColumns[column].map((widget) => widget.id === updated.id ? updated : widget)])) as Record<Column, ColumnWidget[]>)} />
             {!isLoading && openFromURL && !hasSearchBarWidget && (
                 <div className="hidden">
                     {renderWidget({
@@ -1017,6 +1141,7 @@ export default function DashboardLayoutTemplate({
 }
 
 interface BottomNavbarProps {
+    editing: boolean; pageName?: string; onAdd: () => void; onEdit: () => void; onDone: () => void; onEditLayout: () => void;
     activePanel?: number;
     showPages?: boolean;
     columns?: Record<string, any>;
@@ -1026,6 +1151,7 @@ interface BottomNavbarProps {
 }
 
 function BottomNavbar({
+    editing, pageName, onAdd, onEdit, onDone, onEditLayout,
     activePanel = 1,
     showPages = true,
     columns,
@@ -1078,35 +1204,24 @@ function BottomNavbar({
         @keyframes dashwise-rotate-180 { from { transform: rotate(0deg); } to { transform: rotate(180deg); } }
     `;
 
+    if (editing) return <div id="page-footer" className="frosted flex h-10 min-w-0 items-center justify-between gap-2 rounded-xl px-3">
+        <span className="truncate text-sm font-medium">Editing {pageName ?? "home"}</span>
+        <div className="flex shrink-0 items-center gap-2 text-sm"><button type="button" aria-label="Add to page" onClick={onAdd}><MaterialSymbolsIcon name="add" size={20} /></button><button type="button" className="flex items-center gap-1" onClick={onEditLayout}><MaterialSymbolsIcon name="grid_view" size={18} />Edit layout</button><button type="button" onClick={onDone}>Done</button></div>
+    </div>;
     return (
         <>
             <style>{gearStyle}</style>
             <div
-                className="grid grid-cols-[1fr_auto_1fr] items-center md:px-0 mb-2"
+                className="grid grid-cols-[1fr_minmax(0,300px)_1fr] gap-2 items-center md:px-0 mb-2"
                 id="page-footer"
             >
-            <div id="app-details" className="flex items-center gap-2">
-                <Link to="/home" className="flex items-center gap-2">
-                    <img src="/dashwise-icon.png" alt="" className="h-9" />
-                    <span className="hidden md:flex font-semibold">{config.instance_name || "dashwise"}</span>
-                </Link>
+            <div id="app-details" className="flex min-w-0 items-center justify-self-start gap-0 frosted rounded-full px-3 py-1 w-fit">
                 <QuickLaunchPopover />
-                <a
-                    href="https://github.com/andreasmolnardev/dashwise-next"
-                    className="hidden md:flex frosted rounded-full p-1 transition-colors duration-200 group"
-                >
-                    <img
-                        src="/icons/png/github-light.png"
-                        alt="GitHub"
-                        className="h-5 w-5 opacity-85 group-hover:opacity-100 transition-opacity duration-200"
-                    />
-                </a>
-                <div className="hidden md:flex aspect-square rounded-full frosted w-2 h-2" />
-                <UpdateDetailsDialogComponent />
+                {showPages && <PagesTabs />}
             </div>
 
-            <div className="flex justify-center">
-                {showPages && <PagesTabs />}
+            <div className="flex justify-center min-w-0">
+                <div className="w-[min(300px,100%)]"><SearchBar useRedirect={false} /></div>
                 <div className="md:hidden fixed left-0 right-0 bottom-6 flex justify-center z-50 pointer-events-none">
                     <div className="pointer-events-auto bg-transparent px-2 py-1 rounded-full">
                         <DotIndicator
@@ -1119,6 +1234,8 @@ function BottomNavbar({
             </div>
 
             <ul className="grid grid-flow-col auto-cols-max items-center justify-end gap-2">
+                <li><button type="button" aria-label="Add to page" onClick={onAdd} className="frosted flex size-10 items-center justify-center rounded-full"><MaterialSymbolsIcon name="add" size={20} /></button></li>
+                <li><button type="button" onClick={onEdit} className="frosted h-10 rounded-full px-3 text-sm">Edit</button></li>
                 {showSmartFrameButton && (
                     <li>
                         <Link
@@ -1126,56 +1243,21 @@ function BottomNavbar({
                             className="hidden md:flex frosted p-2.5 rounded-full group transition-colors duration-200 aspect-square items-center justify-center"
                             title="Open Smart Frame"
                         >
-                            <Icon
-                                icon="teenyicons:screen-solid"
+                            <MaterialSymbolsIcon
+                                name="desktop_windows" size={20}
                                 className="text-foreground group-hover:text-primary transition-colors duration-200"
                             />
                         </Link>
                     </li>
                 )}
-                <li className="relative">
-                    <Link
-                        to="/apps/monitoring/notifications"
-                        className="hidden md:flex frosted p-2.5 rounded-full group transition-colors duration-200 aspect-square items-center justify-center"
-                    >
-                        <Icon
-                            icon="fa6-solid:bell"
-                            className="text-foreground group-hover:text-primary transition-colors duration-200"
-                        />
-                    </Link>
-                    {unreadCount > 0 && (
-                        <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-white pointer-events-none">
-                            {unreadCount > 9 ? "9+" : unreadCount}
-                        </span>
-                    )}
-                </li>
-                <li>
-                    <button
-                        type="button"
-                        onClick={toggleFullscreen}
-                        className="frosted p-2.5 rounded-full group transition-colors duration-200 aspect-square flex items-center justify-center"
-                        title={isFullscreen
-                            ? "Exit fullscreen"
-                            : "Enter fullscreen"}
-                        aria-label={isFullscreen
-                            ? "Exit fullscreen"
-                            : "Enter fullscreen"}
-                    >
-                        <Icon
-                            icon={isFullscreen
-                                ? "fa6-solid:compress"
-                                : "fa6-solid:expand"}
-                            className="text-foreground group-hover:text-primary transition-colors duration-200"
-                        />
-                    </button>
-                </li>
                 <li>
                     <Link
                         to="/settings/appearance"
+                        aria-label="Settings"
                         className="frosted p-2.5 rounded-full gear-link transition-colors duration-200 aspect-square flex items-center justify-center"
                     >
-                        <Icon
-                            icon="fa6-solid:gear"
+                        <MaterialSymbolsIcon
+                            name="settings" size={20}
                             className="gear-rotate text-foreground group-hover:text-primary transition-colors duration-200"
                         />
                     </Link>
