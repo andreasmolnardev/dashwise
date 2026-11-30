@@ -2,9 +2,9 @@
 title: "v2-04-redesign: v2.0 Dashboard & Home Redesign"
 status: reviewed
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-11-30
 draft_completed: true
-implementation_approved: false
+implementation_approved: true
 ---
 
 # v2-04-redesign: v2.0 Dashboard & Home Redesign
@@ -34,11 +34,29 @@ Ship a cleaner, calmer, pill-driven v2.0 interface that prioritizes organization
   - Iterate on the v2.0 visual direction in `packages/design-mockup` and update [design.md](../../../design.md) before full implementation.
   - Cohesive pill styling across the UI, including a lighter/secondary **sliding-pill tab bar** variant (no outer background pill; only the selected tab has the animated sliding pill).
   - Wider main column template with side columns disabled by default.
-  - Floating bottom **Search pill** (strictly Search-only) that animates to center-screen and expands when opened; relocate the Page Switcher (previously centered at the bottom) to a cleaner top/corner or side location (finalized in the mockup pass).
+  - Floating bottom **Search pill** (strictly Search-only) that animates to center-screen and expands when opened; **bottom-left `dashwise/current-page-name`** wordmark bar where clicking `dashwise`/logo opens QuickLaunch and clicking `/current-page-name` opens a matching QuickLaunch-style Page Switcher popover (removing top page tabs).
   - **Link Group Switcher** above the Home Links grid supporting switchable layout styles (current style, centered, and the secondary sliding-pill tab bar with icons/emojis).
   - Home Link grid with vertical scrolling, varying tile sizes (`Small 1x1` icon-only, `Medium ~1.5x1` icon + label, `Large 2x2` expandable **Folders** that can stay expanded), optional drag-to-resize morphing between available tile layouts, and icon-first option to hide labels.
   - Revamped translucent/blurred Edit Link and Edit Widget modals (no opaque surface).
   - Compact widgets utilizing color and icons.
+- **Inline Page Editing & "Add to page" Modal** *(replaces `/settings/pages`)*:
+  - Remove the **Pages** tab from `SettingsLayout` (`/settings/pages` redirects to `/{pageName}?edit=1`, preserving deep links such as `?editPage=...&editWidget=...`).
+  - In the dashboard bottom row (`BottomNavbar`), add an **Edit** button and a **`+` (Add)** button next to it:
+    - Clicking **`+`** opens the **"Add to page"** modal directly.
+    - Clicking **Edit** toggles inline **Editing Mode** for the current page.
+  - While in **Editing Mode**, the bottom bar transforms into a frosted card of the **same height** showing:
+    - Left: **`Editing <PAGENAME>`**
+    - Right: **`+`** button (opens the **"Add to page"** modal), an **Edit layout** button (grid icon) that opens an **"Edit page layout"** modal to switch between layout templates, and a **Done** button (plus `Esc`) to exit Editing Mode.
+  - **Inline Editing capabilities**:
+    - Each widget in Editing Mode displays a **widget header bar** with:
+      - Left: **drag handle icon** + **widget name**
+      - Right: **edit icon** (opens the widget's properties/configuration modal, including clock/glanceables for `main-clock`) and **delete icon** (removes the widget)
+    - Supports drag-and-drop widget reordering (within and across enabled columns) via the drag handle, plus resizing.
+    - Changes auto-save immediately to `/api/v1/pageConfig` (matching existing page editor behavior).
+  - **"Add to page" Modal** (translucent/blurred surface):
+    - Title: **`Add to page`** with a top tab bar: **`Widget`** and **`Link`**.
+    - **`Link` tab**: Displays the existing Add Link form (`LinkDetailsForm`).
+    - **`Widget` tab**: Groups available widgets **by source** (e.g., Built-in / integration display name) and lists them in **rows—one row per widget** (with icon, name, description, and add action). Adding a widget appends it to the `middle` column by default (or offers a quick column selector when side columns are enabled).
 - **Minor v2.0 UX Features**:
   - `#327` Widget options dropdown: resize widgets.
   - `#309` Shortcuts options popover + `#310` Shortcuts in Home Links + `#297` SearchItems states.
@@ -75,7 +93,8 @@ Ship a cleaner, calmer, pill-driven v2.0 interface that prioritizes organization
 
 1. **Slice 4A — Layout Shell, Pills & Bottom Search Bar**: Updated `design.md`, wider single-column default, pill primitives, animated bottom-to-center search bar, and `#297` SearchItems states.
 2. **Slice 4B — Home Links, Icon/Emoji Link Groups & Expandable Folders**: Vertical grid, varying tile sizes, expandable Folder tiles, optional hidden labels, and `#310`/`#309` Shortcuts in Home Links & popover.
-3. **Slice 4C — Modals, Compact Widgets & Polish**: Translucent Edit Link/Widget modals, `#327` widget resizing, `#340`/`#348` weather enhancements, `#329` image widget caching, and `#391` CalDAV edit modal details.
+3. **Slice 4C — Inline Page Editing & "Add to page" Modal**: Remove Pages tab from Settings (redirect `/settings/pages` → `/{page}?edit=1`), add Edit + `+` buttons in `BottomNavbar`, same-height `"Editing <PAGENAME>"` bar with `+` / Edit layout (grid icon → `"Edit page layout"` template modal) / Done, inline widget drag-and-drop/remove/edit/resize, and `"Add to page"` modal (`Widget` grouped by source in rows + `Link` using `LinkDetailsForm`).
+4. **Slice 4D — Modals, Compact Widgets & Polish**: Translucent Edit Link/Widget modals, `#327` widget resizing, `#340`/`#348` weather enhancements, `#329` image widget caching, and `#391` CalDAV edit modal details.
 
 ## Acceptance Criteria
 
