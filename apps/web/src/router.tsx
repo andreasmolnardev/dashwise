@@ -41,7 +41,6 @@ const SettingsScreensaverPage = lazy(() => import("./app/(authenticated)/setting
 const SettingsAppsPage = lazy(() => import("./app/(authenticated)/settings/apps/page"));
 const SettingsActivitiesPage = lazy(() => import("./app/(authenticated)/settings/activities/page"));
 const FramePage = lazy(() => import("./app/(authenticated)/frame/page"));
-const MigratePage = lazy(() => import("./app/(authenticated)/migrate/page"));
 
 const linksRoutes = [
   { index: true, element: <LinksPage /> },
@@ -135,7 +134,6 @@ export const appRouter = createBrowserRouter([
           },
           { path: "frame", element: <FramePage /> },
           { path: "onboarding", element: <OnboardingPage /> },
-          { path: "migrate", element: <MigratePage /> },
           { path: ":page", element: <DynamicPage /> },
         ],
       },

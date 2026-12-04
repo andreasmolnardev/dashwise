@@ -28,25 +28,31 @@ type Store struct {
 }
 
 type Action struct {
-	Label  string `json:"label"`
-	Target string `json:"target"`
+	Label         string         `json:"label"`
+	Target        string         `json:"target,omitempty"`
+	Type          string         `json:"type,omitempty"`
+	URL           string         `json:"url,omitempty"`
+	IntegrationID string         `json:"integrationId,omitempty"`
+	ActionID      string         `json:"actionId,omitempty"`
+	Params        map[string]any `json:"params,omitempty"`
 }
 type Record struct {
-	ID             string         `json:"id"`
-	OwnerID        string         `json:"ownerId"`
-	Source         string         `json:"source"`
-	SourceID       string         `json:"sourceId,omitempty"`
-	EventID        string         `json:"eventId,omitempty"`
-	IdempotencyKey string         `json:"-"`
-	Type           string         `json:"type"`
-	Title          string         `json:"title"`
-	Description    string         `json:"description,omitempty"`
-	Severity       string         `json:"severity"`
-	OccurredAt     time.Time      `json:"occurredAt"`
-	CreatedAt      time.Time      `json:"createdAt"`
-	Current        bool           `json:"-"`
-	Metadata       map[string]any `json:"metadata,omitempty"`
-	Action         *Action        `json:"action,omitempty"`
+	ID             string            `json:"id"`
+	OwnerID        string            `json:"ownerId"`
+	Source         string            `json:"source"`
+	SourceID       string            `json:"sourceId,omitempty"`
+	EventID        string            `json:"eventId,omitempty"`
+	IdempotencyKey string            `json:"-"`
+	Type           string            `json:"type"`
+	Title          string            `json:"title"`
+	Description    string            `json:"description,omitempty"`
+	Severity       string            `json:"severity"`
+	OccurredAt     time.Time         `json:"occurredAt"`
+	CreatedAt      time.Time         `json:"createdAt"`
+	Current        bool              `json:"-"`
+	Metadata       map[string]any    `json:"metadata,omitempty"`
+	Action         *Action           `json:"action,omitempty"`
+	External       *ExternalActivity `json:"external,omitempty"`
 }
 type Input struct {
 	Source, SourceID                   string
@@ -142,7 +148,7 @@ func (s *Store) Publish(ctx context.Context, owner string, in Input) (Record, bo
 	if in.Action != nil {
 		in.Action.Label = strings.TrimSpace(in.Action.Label)
 		in.Action.Target = strings.TrimSpace(in.Action.Target)
-		if in.Action.Label == "" || len(in.Action.Label) > 80 || len(in.Action.Target) > 2048 || !safeTarget(in.Action.Target) {
+		if !validAction(*in.Action) {
 			return Record{}, false, ErrInvalid
 		}
 		b, e := json.Marshal(in.Action)
@@ -171,7 +177,7 @@ func (s *Store) Publish(ctx context.Context, owner string, in Input) (Record, bo
 			return Record{}, false, e
 		}
 		if in.Current {
-			_, e = s.db.ExecContext(ctx, `UPDATE activities SET title=?,description=?,severity=?,occurred_at=?,metadata_json=?,action_json=?,created_at=?,is_current=1 WHERE id=?`, in.Title, in.Description, in.Severity, in.OccurredAt.Format(time.RFC3339Nano), string(metadata), actionJSON, now.Format(time.RFC3339Nano), rec.ID)
+			_, e = s.db.ExecContext(ctx, `UPDATE activities SET type=?,title=?,description=?,severity=?,occurred_at=?,metadata_json=?,action_json=?,created_at=?,is_current=1 WHERE id=?`, in.Type, in.Title, in.Description, in.Severity, in.OccurredAt.Format(time.RFC3339Nano), string(metadata), actionJSON, now.Format(time.RFC3339Nano), rec.ID)
 			if e != nil {
 				return Record{}, false, e
 			}
@@ -251,7 +257,7 @@ func (s *Store) List(ctx context.Context, owner string, q Query) (Page, error) {
 	if q.PerPage > 100 {
 		q.PerPage = 100
 	}
-	where := []string{"owner_id=?"}
+	where := []string{"owner_id=?", `(source <> 'external' OR json_extract(metadata_json, '$._externalActivity.expiresAt') IS NULL OR julianday(json_extract(metadata_json, '$._externalActivity.expiresAt')) > julianday('now'))`}
 	args := []any{owner}
 	if q.Source != "" {
 		where = append(where, "source=?")
@@ -320,6 +326,14 @@ func scanRecord(row scanner) (Record, error) {
 	r.OccurredAt, _ = time.Parse(time.RFC3339Nano, occurred)
 	r.CreatedAt, _ = time.Parse(time.RFC3339Nano, created)
 	_ = json.Unmarshal([]byte(metadata), &r.Metadata)
+	if v, ok := r.Metadata[externalMetadataKey]; ok {
+		b, _ := json.Marshal(v)
+		var external ExternalActivity
+		if json.Unmarshal(b, &external) == nil {
+			r.External = &external
+		}
+		delete(r.Metadata, externalMetadataKey)
+	}
 	if action != "" {
 		var a Action
 		if json.Unmarshal([]byte(action), &a) == nil {

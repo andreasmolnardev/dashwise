@@ -1,5 +1,5 @@
 "use client";
-import { ReactNode, useEffect } from "react";
+import { lazy, ReactNode, Suspense, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { validateAuthTokenAction } from '@/lib/apiClient';
@@ -20,21 +20,27 @@ type AuthWrapperProps = {
 
 type ThemeMode = "light" | "dark" | "system";
 
+const DesignInspector = lazy(() => import("@/mockup/DesignInspector"));
+
 export default function AuthWrapper({ children }: AuthWrapperProps) {
+  const isLocalMockup =
+    import.meta.env.DEV &&
+    typeof window !== "undefined" &&
+    window.sessionStorage.getItem("dashwise_local_mockup") === "1";
   const navigate = useNavigate();
   const { token, user, setAuth, logout } = useAuth();
   const authValidation = useQuery({
     queryKey: ["auth", "validate", token],
-    enabled: Boolean(token),
+    enabled: Boolean(token) && !isLocalMockup,
     retry: false,
     queryFn: () => validateAuthTokenAction({ token }),
   });
 
   useEffect(() => {
-    if (!token) {
+    if (!token && !isLocalMockup) {
       navigate("/auth/login", { replace: true });
     }
-  }, [navigate, token]);
+  }, [isLocalMockup, navigate, token]);
 
   useEffect(() => {
     if (authValidation.data?.user) {
@@ -167,6 +173,7 @@ export default function AuthWrapper({ children }: AuthWrapperProps) {
           />
           <SessionNamePrompt />
           {children}
+          {isLocalMockup && <Suspense fallback={null}><DesignInspector /></Suspense>}
         </ActivityProvider>
       </div>
     </LocalizationProvider>

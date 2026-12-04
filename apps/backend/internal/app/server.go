@@ -17,6 +17,8 @@ import (
 
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/activities"
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/activitiesapi"
+	"github.com/andreasmolnardev/dashwise/apps/backend/internal/ai"
+	"github.com/andreasmolnardev/dashwise/apps/backend/internal/aiapi"
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/auth"
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/authapi"
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/backgroundjobs"
@@ -26,6 +28,8 @@ import (
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/consumersapi"
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/deviceauth"
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/deviceauthapi"
+	"github.com/andreasmolnardev/dashwise/apps/backend/internal/icons"
+	"github.com/andreasmolnardev/dashwise/apps/backend/internal/iconsapi"
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/importexport"
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/importexportapi"
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/integrations"
@@ -45,6 +49,7 @@ import (
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/resourceapi"
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/resources"
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/resourcesync"
+	"github.com/andreasmolnardev/dashwise/apps/backend/internal/retention"
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/sdkintegrationsapi"
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/sdkmanager"
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/sdkproviders"
@@ -56,6 +61,8 @@ import (
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/views"
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/wallpapers"
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/wallpapersapi"
+	"github.com/andreasmolnardev/dashwise/apps/backend/internal/webpush"
+	"github.com/andreasmolnardev/dashwise/apps/backend/internal/webpushapi"
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/yamlruntime"
 	"github.com/andreasmolnardev/dashwise/packages/foundation"
 )
@@ -380,8 +387,41 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 		_ = db.Close()
 		return nil, fmt.Errorf("initialize Calendar API: %w", err)
 	}
+	retentionStore, err := retention.New(context.Background(), db.SQL())
+	if err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("initialize retention store: %w", err)
+	}
+	aiStore, err := ai.NewStore(db.SQL(), secretProtector, nil, nil)
+	if err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("initialize AI store: %w", err)
+	}
+	aiHandler, err := aiapi.New(aiStore, authenticateOwner(authStore))
+	if err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("initialize AI API: %w", err)
+	}
+	apiTokensHandler := consumersapi.APITokensHandler(authStore)
+	iconsService := icons.NewService(cfg.DataDir, icons.Options{AllowSelfSignedTLS: true})
+	iconsHandler := iconsapi.NewHandler(iconsService)
+	externalActivitiesHandler, err := activitiesapi.NewExternal(activitiesStore, authStore.RequireTokenScope)
+	if err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("initialize external activities API: %w", err)
+	}
+	webPushStore, err := webpush.New(context.Background(), db.SQL())
+	if err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("initialize webpush store: %w", err)
+	}
+	webPushHandler, err := webpushapi.New(webPushStore, authenticateOwner(authStore))
+	if err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("initialize webpush API: %w", err)
+	}
 	systemHandler, err := systemapi.NewWithOptions(authenticateOwner(authStore), systemapi.Options{
-		Version: cfg.Version, GitHubRepo: cfg.GitHubRepo, DisableSignup: cfg.DisableSignup,
+		Version: cfg.Version, GitHubRepo: cfg.GitHubRepo, DisableSignup: cfg.DisableSignup, Retention: retentionStore,
 	})
 	if err != nil {
 		_ = db.Close()
@@ -412,7 +452,7 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 	maintenanceRunner, err := backgroundjobs.New(backgroundjobs.Options{
 		Users: authStore, News: newsStore, NewsFetcher: newsFetcher, Resources: resourceStore,
 		Activities: activitiesStore, Integrations: integrationsStore, Monitoring: monitoringStore, Notifications: notificationsStore,
-		Logger: logger, ActivityRetentionDays: cfg.ActivityRetentionDays,
+		Retention: retentionStore, Logger: logger, ActivityRetentionDays: cfg.ActivityRetentionDays,
 		NewsInterval: cfg.NewsRefreshInterval,
 	})
 	if err != nil {
@@ -432,6 +472,8 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 	})
 	mux.Handle("/api/v1/auth/device-code", deviceAuthHandler)
 	mux.Handle("/api/v1/auth/device-code/", deviceAuthHandler)
+	mux.Handle("/api/v1/auth/api-credentials", apiTokensHandler)
+	mux.Handle("/api/v1/auth/api-credentials/", apiTokensHandler)
 	mux.Handle("/api/v1/auth/", authHandler)
 	mux.Handle("/api/v1/sessions", authHandler)
 	mux.Handle("/api/v1/sessions/", authHandler)
@@ -449,12 +491,18 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 	mux.Handle("/api/v1/monitoring/", monitoringHandler)
 	mux.Handle("/api/v1/notifications", notificationsHandler)
 	mux.Handle("/api/v1/notifications/", notificationsHandler)
+	mux.Handle("/api/v1/activities/external/", externalActivitiesHandler)
 	mux.Handle("/api/v1/activities", activitiesHandler)
 	mux.Handle("/api/v1/activities/", activitiesHandler)
+	mux.Handle("/api/v1/push/", webPushHandler)
 	mux.Handle("/api/v1/activity", activityRealtimeHandler)
 	mux.Handle("/api/v1/integrations/{integrationId}/activities", activitiesHandler)
 	mux.Handle("/api/v1/wallpapers", wallpapersHandler)
 	mux.Handle("/api/v1/appInfo", systemHandler)
+	mux.Handle("/api/v1/system/build-info", systemHandler)
+	mux.Handle("/api/v1/system/retention", systemHandler)
+	mux.Handle("/api/v1/icons/", iconsHandler)
+	mux.Handle("/api/v1/ai/", aiHandler)
 	mux.Handle("/api/v1/integrations/caldav/", calendarHandler)
 	mux.Handle("/api/v1/migration/", transferHandler)
 	mux.Handle("/api/v1/integrations", integrationsHandler)

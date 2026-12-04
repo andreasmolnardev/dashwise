@@ -14,10 +14,13 @@ import (
 	"sync"
 	"time"
 
+	"github.com/andreasmolnardev/dashwise/apps/backend/internal/buildinfo"
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/resourceapi"
+	"github.com/andreasmolnardev/dashwise/apps/backend/internal/retention"
 )
 
 type Handler struct {
+	retention     *retention.Store
 	auth          resourceapi.Authenticate
 	client        *http.Client
 	mux           *http.ServeMux
@@ -28,6 +31,7 @@ type Handler struct {
 }
 
 type Options struct {
+	Retention     *retention.Store
 	Version       string
 	GitHubRepo    string
 	DisableSignup bool
@@ -50,6 +54,10 @@ func NewWithOptions(auth resourceapi.Authenticate, options Options) (*Handler, e
 		webDist = "../../web/dist"
 	}
 	h := &Handler{auth: auth, client: &http.Client{Timeout: 8 * time.Second}, mux: http.NewServeMux(), iconsDir: filepath.Join(webDist, "icons"), versions: NewVersionChecker(options.Version, options.GitHubRepo), disableSignup: options.DisableSignup}
+	h.retention = options.Retention
+	h.mux.HandleFunc("GET /api/v1/system/build-info", h.buildInfo)
+	h.mux.HandleFunc("GET /api/v1/system/retention", h.retentionPolicy)
+	h.mux.HandleFunc("PUT /api/v1/system/retention", h.retentionPolicy)
 	h.mux.HandleFunc("GET /api/v1/appInfo", h.appInfo)
 	h.mux.HandleFunc("GET /api/v1/locations", h.locations)
 	h.mux.HandleFunc("GET /api/v1/jobs/pullIcons", h.pullIcons)
@@ -121,4 +129,43 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(value)
+}
+
+func (h *Handler) buildInfo(w http.ResponseWriter, r *http.Request) {
+	if !h.owner(w, r) {
+		return
+	}
+	writeJSON(w, http.StatusOK, buildinfo.Current())
+}
+func (h *Handler) retentionPolicy(w http.ResponseWriter, r *http.Request) {
+	if !h.owner(w, r) {
+		return
+	}
+	if h.retention == nil {
+		writeJSON(w, 503, map[string]string{"error": "retention is unavailable"})
+		return
+	}
+	if r.Method == http.MethodPut {
+		var p retention.Policy
+		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(&p); err != nil {
+			writeJSON(w, 400, map[string]string{"error": "invalid policy"})
+			return
+		}
+		if err := p.Validate(retention.Caps()); err != nil {
+			writeJSON(w, 400, map[string]string{"error": err.Error()})
+			return
+		}
+		if err := h.retention.Put(r.Context(), p); err != nil {
+			writeJSON(w, 500, map[string]string{"error": "could not save policy"})
+			return
+		}
+	}
+	p, err := h.retention.Get(r.Context())
+	if err != nil {
+		writeJSON(w, 500, map[string]string{"error": "could not load policy"})
+		return
+	}
+	writeJSON(w, 200, map[string]any{"policy": p, "caps": retention.Caps()})
 }

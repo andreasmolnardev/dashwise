@@ -45,3 +45,27 @@ self.addEventListener("fetch", event => {
     );
   }
 });
+self.addEventListener("push", (event) => {
+  if (!event.data) return;
+  let data;
+  try { data = event.data.json(); } catch { return; }
+  event.waitUntil(self.registration.showNotification(data.title || "Dashwise", {
+    body: data.body || "",
+    icon: data.icon || undefined,
+    data: { url: data.url || "/" },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    let target;
+    try { target = new URL(event.notification.data?.url || "/", self.location.origin); } catch { target = new URL("/", self.location.origin); }
+    if (target.origin !== self.location.origin) target = new URL("/", self.location.origin);
+    const windows = await clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if (client.url === target.href && "focus" in client) return client.focus();
+    }
+    return clients.openWindow(target.href);
+  })());
+});

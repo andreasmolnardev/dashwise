@@ -1,12 +1,11 @@
 import React from "react";
 
-import { Dialog, DialogContent } from "../ui/dialog";
+import { SpotlightSearchDialog } from "@dashwise/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import { queryKeys } from "@/lib/queryClient";
 import useAuth from "@/context/useAuth";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
-import { DialogTitle } from "@radix-ui/react-dialog";
 import { Icon as IconifyIcon } from "@iconify-icon/react";
 import AppIcon from "@dashwise/app-icon";
 import QRCode from "qrcode";
@@ -975,12 +974,7 @@ export default function CommandBar(
 
   return (
     <>
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTitle className="hidden">Search Bar</DialogTitle>
-      <DialogContent
-        showCloseButton={false}
-        className="fixed w-[min(800px,calc(100vw-2rem))] max-w-none sm:max-w-none h-[min(80vh,calc(100dvh-1rem))] max-h-[calc(100dvh-1rem)] mx-auto frosted backdrop-blur-md grid grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden rounded-3xl p-0 text-foreground shadow-2xl data-[state=open]:slide-in-from-bottom-2 data-[state=closed]:slide-out-to-bottom-2"
-      >
+    <SpotlightSearchDialog open={open} onOpenChange={setOpen}>
         <div className="flex h-14 min-w-0 items-center px-3">
           <div className="relative flex h-10 min-w-0 flex-1 items-center gap-3 rounded-full frosted px-3">
             <input
@@ -1239,8 +1233,7 @@ export default function CommandBar(
             {!selectedShortcut && <span className="justify-self-end" />}
           </div>
         </section>
-      </DialogContent>
-    </Dialog>
+    </SpotlightSearchDialog>
     <SdkShortcutActionDialog
       open={Boolean(pendingSdkAction)}
       onOpenChange={(isOpen) => { if (!isOpen) setPendingSdkAction(null); }}

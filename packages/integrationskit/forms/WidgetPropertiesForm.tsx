@@ -34,6 +34,7 @@ export type WidgetPropertiesFormProps = {
 
 type SelectSchema = {
   type: "select";
+  label?: string;
   default?: unknown;
   options?: Array<string | { value: string; label?: string }>;
 };
@@ -396,8 +397,9 @@ export default function WidgetPropertiesForm({
         const selectOptions = selectSchema ? getSelectOptions(selectSchema) : [];
         const isGlanceablesField = key === "glanceables";
         const type = isGlanceablesField ? "glanceables" : selectSchema ? "select" : isDateSchema ? "date" : getValueType(schemaValue ?? currentValue);
-        const selectValue = hasStoredValue && value[key] != null && value[key] !== ""
-          ? String(value[key])
+        const storedSelectValue = isSelectSchema(value[key]) ? value[key].default : value[key];
+        const selectValue = hasStoredValue && storedSelectValue != null && storedSelectValue !== ""
+          ? String(storedSelectValue)
           : ""
         const resolvedSelectValue = selectValue || String(selectSchema?.default ?? selectOptions[0]?.value ?? "")
 
@@ -405,7 +407,7 @@ export default function WidgetPropertiesForm({
           <div key={key} className={isGlanceablesField ? "space-y-1.5" : "space-y-1.5 rounded-lg border border-white/10 bg-black/15 p-3"}>
             {!isGlanceablesField && (
               <div className="flex items-start justify-between gap-3">
-                <label htmlFor={inputId} className="text-sm font-medium text-white">{key}</label>
+                <label htmlFor={inputId} className="text-sm font-medium text-white">{selectSchema?.label ?? key}</label>
                 <span className="rounded-full border border-white/15 px-2 py-0.5 text-[11px] uppercase tracking-wide text-white/60">{type}</span>
               </div>
             )}

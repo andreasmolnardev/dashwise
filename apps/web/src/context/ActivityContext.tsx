@@ -2,6 +2,7 @@
 
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import useAuth from "@/context/useAuth";
+import { isLocalMockup, mockNotifications, mockWidget } from "@/mockup/mockApi";
 import { backendUrl } from "@/lib/apiClient";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/queryClient";
@@ -84,6 +85,10 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    if (isLocalMockup()) {
+      setNotifications(mockNotifications);
+      return;
+    }
     let closed = false;
     const connect = () => {
       const nextSocket = new WebSocket(socketUrl(token, sessionId));
@@ -226,6 +231,10 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const subscribePageWidgets = useCallback((pageId: string, listener: (item: Record<string, unknown>) => void) => {
+    if (isLocalMockup()) {
+      const timer = window.setTimeout(() => ["weather", "system", "storage"].forEach(key => listener(mockWidget(key))), 0);
+      return () => window.clearTimeout(timer);
+    }
     const listeners = pageWidgetSubscriptions.current.get(pageId) ?? new Set();
     listeners.add(listener);
     pageWidgetSubscriptions.current.set(pageId, listeners);

@@ -295,13 +295,13 @@ function sortWidgetEntries(entries: Record<string, any>) {
 
 function EditableColumn({ column, children, empty }: { column: Column; children: ReactNode; empty: boolean }) {
     const { setNodeRef, isOver } = useDroppable({ id: `column:${column}` });
-    return <div ref={setNodeRef} className="min-h-12">{children}{empty && <div className={`rounded-xl border border-dashed border-white/20 p-4 text-center text-xs text-white/50 ${isOver ? "bg-white/10" : ""}`}>Drop a widget here</div>}</div>;
+    return <div ref={setNodeRef} className="min-h-12">{children}{empty && <div className={`animate-in fade-in zoom-in-95 duration-200 rounded-xl border border-dashed border-white/20 p-4 text-center text-xs text-white/50 ${isOver ? "bg-white/10" : ""}`}>Drop a widget here</div>}</div>;
 }
 
 function EditableWidget({ widget, name, onEdit, onDelete, children }: { widget: ColumnWidget; name: string; onEdit: () => void; onDelete: () => void; children: ReactNode }) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: widget.id });
     return <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : undefined }}>
-        <div className="frosted mb-1 flex h-8 items-center gap-1 rounded-lg px-2 text-sm">
+        <div className="frosted animate-in fade-in slide-in-from-top-1 zoom-in-95 duration-200 mb-1 flex h-8 items-center gap-1 rounded-lg px-2 text-sm">
             <button type="button" aria-label={`Move ${name}`} className="cursor-grab touch-none" {...attributes} {...listeners}><MaterialSymbolsIcon name="drag_indicator" size={18} /></button>
             <span className="min-w-0 flex-1 truncate">{name}</span>
             <button type="button" aria-label={`Edit ${name}`} onClick={onEdit}><MaterialSymbolsIcon name="edit" size={17} /></button>
@@ -1204,15 +1204,15 @@ function BottomNavbar({
         @keyframes dashwise-rotate-180 { from { transform: rotate(0deg); } to { transform: rotate(180deg); } }
     `;
 
-    if (editing) return <div id="page-footer" className="frosted flex h-10 min-w-0 items-center justify-between gap-2 rounded-xl px-3">
+    if (editing) return <div id="page-footer" className="frosted animate-in fade-in slide-in-from-bottom-2 duration-200 mb-2 flex h-10 min-w-0 items-center justify-between gap-2 rounded-full px-4">
         <span className="truncate text-sm font-medium">Editing {pageName ?? "home"}</span>
-        <div className="flex shrink-0 items-center gap-2 text-sm"><button type="button" aria-label="Add to page" onClick={onAdd}><MaterialSymbolsIcon name="add" size={20} /></button><button type="button" className="flex items-center gap-1" onClick={onEditLayout}><MaterialSymbolsIcon name="grid_view" size={18} />Edit layout</button><button type="button" onClick={onDone}>Done</button></div>
+        <div className="flex shrink-0 items-center gap-3 text-sm"><button type="button" aria-label="Add to page" onClick={onAdd} className="flex items-center hover:text-primary transition-colors"><MaterialSymbolsIcon name="add" size={20} /></button><button type="button" className="flex items-center gap-1 hover:text-primary transition-colors" onClick={onEditLayout}><MaterialSymbolsIcon name="grid_view" size={18} />Edit layout</button><button type="button" className="font-medium hover:text-primary transition-colors" onClick={onDone}>Done</button></div>
     </div>;
     return (
         <>
             <style>{gearStyle}</style>
             <div
-                className="grid grid-cols-[1fr_minmax(0,300px)_1fr] gap-2 items-center md:px-0 mb-2"
+                className="animate-in fade-in duration-200 grid grid-cols-[1fr_minmax(0,300px)_1fr] gap-2 items-center md:px-0 mb-2"
                 id="page-footer"
             >
             <div id="app-details" className="flex min-w-0 items-center justify-self-start gap-0 frosted rounded-full px-3 py-1 w-fit">
@@ -1234,8 +1234,8 @@ function BottomNavbar({
             </div>
 
             <ul className="grid grid-flow-col auto-cols-max items-center justify-end gap-2">
-                <li><button type="button" aria-label="Add to page" onClick={onAdd} className="frosted flex size-10 items-center justify-center rounded-full"><MaterialSymbolsIcon name="add" size={20} /></button></li>
-                <li><button type="button" onClick={onEdit} className="frosted h-10 rounded-full px-3 text-sm">Edit</button></li>
+                <li><button type="button" aria-label="Add to page" onClick={onAdd} className="frosted p-2.5 rounded-full group transition-colors duration-200 aspect-square flex items-center justify-center"><MaterialSymbolsIcon name="add" size={20} className="text-foreground group-hover:text-primary transition-colors duration-200" /></button></li>
+                <li><button type="button" aria-label="Edit page" title="Edit page" onClick={onEdit} className="frosted p-2.5 rounded-full group transition-colors duration-200 aspect-square flex items-center justify-center"><MaterialSymbolsIcon name="home" size={20} className="text-foreground group-hover:text-primary transition-colors duration-200" /></button></li>
                 {showSmartFrameButton && (
                     <li>
                         <Link

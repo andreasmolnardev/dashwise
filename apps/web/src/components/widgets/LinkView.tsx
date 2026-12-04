@@ -46,6 +46,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import AppIcon from "@dashwise/app-icon";
+import { SlidingPillTabs } from "@dashwise/ui";
 import {
   closestCenter,
   DndContext,
@@ -207,7 +208,7 @@ function applyOptimisticLinkOrder(
   return sortedPrevLinks.map((link, index) => nextBySlot.get(index) ?? link);
 }
 
-export default function LinkView({ links = [] }: { links?: LinkType[] }) {
+export default function LinkView({ links = [], tabStyle = "default" }: { links?: LinkType[]; tabStyle?: string }) {
   const { token, user, withAuth } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -688,15 +689,47 @@ export default function LinkView({ links = [] }: { links?: LinkType[] }) {
     [linkTileStyle, monitoringDetails, navigate, setEditingFolder, setEditingLink, toggleFolderPreview],
   );
 
+  const renderGroupMenu = (col: string) => {
+    return col.trim().toLowerCase() !== DEFAULT_LINK_GROUP.toLowerCase() ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={`Manage ${col} link group`}
+                        title={`Manage ${col}`}
+                        className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-6 w-7 items-center justify-center rounded-full !border-0 bg-black/35 backdrop-blur-sm p-0 text-white/85 opacity-0 !shadow-none transition-opacity duration-150 hover:text-white focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary group-hover:pointer-events-auto group-hover:opacity-100 data-[state=open]:pointer-events-auto data-[state=open]:opacity-100"
+                      >
+                        <MoreHorizontal className="size-4 shrink-0" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="frosted text-foreground">
+                      <DropdownMenuItem onSelect={() => openGroupAction("rename", col)}>Rename</DropdownMenuItem>
+                      <DropdownMenuItem variant="destructive" onSelect={() => openGroupAction("delete", col)}>Delete</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+    ) : null;
+  };
+
   return (
     <div className="space-y-2">
       {collections.length > 0 && (
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex gap-1.5 flex-wrap">
+        <div className={`flex items-center gap-2 ${tabStyle === "centered" || tabStyle === "sliding" ? "justify-center" : "justify-between"}`}>
+          {tabStyle === "sliding" ? (
+            <div className="max-w-full overflow-x-auto">
+              <SlidingPillTabs
+                variant="secondary"
+                listLabel="Link groups"
+                value={activeCollection ?? collections[0]}
+                onValueChange={setActiveCollection}
+                tabs={collections.map((col) => ({ value: col, label: col, action: renderGroupMenu(col) }))}
+              />
+            </div>
+          ) : (
+          <div className={`flex gap-1.5 flex-wrap ${tabStyle === "centered" ? "justify-center" : ""}`}>
             {collections.map((col) => (
               <div
                 key={col}
-                className={`group inline-flex w-fit items-center gap-1 rounded-full frosted px-3.5 py-2 transition-colors hover:text-primary ${
+                className={`group relative overflow-hidden inline-flex w-fit items-center justify-center rounded-full frosted px-3.5 py-2 transition-colors hover:text-primary ${
                   activeCollection === col ? "outline-1 outline-primary" : ""
                 }`}
               >
@@ -712,39 +745,11 @@ export default function LinkView({ links = [] }: { links?: LinkType[] }) {
                 >
                   {col}
                 </button>
-                {col.trim().toLowerCase() !== DEFAULT_LINK_GROUP.toLowerCase() && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button
-                        type="button"
-                        aria-label={`Manage ${col} link group`}
-                        title={`Manage ${col}`}
-                        className="inline-flex size-4 shrink-0 appearance-none items-center justify-center rounded-none !border-0 !bg-transparent p-0 text-white/65 opacity-0 !shadow-none transition-opacity duration-150 hover:!border-0 hover:!bg-transparent hover:text-white active:!bg-transparent focus-visible:!bg-transparent focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary group-hover:opacity-100 group-focus-within:opacity-100 data-[state=open]:!bg-transparent data-[state=open]:opacity-100"
-                      >
-                        <MoreHorizontal className="size-4 shrink-0" />
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="frosted text-foreground">
-                      <DropdownMenuItem onSelect={() => openGroupAction("rename", col)}>Rename</DropdownMenuItem>
-                      <DropdownMenuItem variant="destructive" onSelect={() => openGroupAction("delete", col)}>Delete</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
+                {renderGroupMenu(col)}
               </div>
             ))}
           </div>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="frosted rounded-full hover:text-primary"
-            onClick={() => setIsAddDialogOpen(true)}
-            title="Add link"
-            aria-label="Add link"
-          >
-            <Icon icon="fa6-solid:plus" />
-          </Button>
+          )}
         </div>
       )}
 

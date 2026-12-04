@@ -116,7 +116,13 @@ type APICredentialPrincipal struct {
 	Scopes  []string
 }
 
-const APICredentialResourceReadScope = "resources:read"
+const (
+	APICredentialResourceReadScope    = "resources:read"
+	APICredentialResourceWriteScope   = "resources:write"
+	APICredentialActivitiesWriteScope = "activities:write"
+	APICredentialMCPScope             = "mcp"
+	APICredentialRSSReadScope         = "rss:read"
+)
 
 type AuthResult struct {
 	Token     string `json:"token"`
@@ -848,9 +854,17 @@ func (s *Store) ListSessions(ctx context.Context, userID string) ([]Session, err
 	return sessions, nil
 }
 
-// CreateAPICredential creates a resource-query-only API credential. Its raw
+// CreateAPICredential creates a legacy resource-read credential. Its raw
 // value is returned once; only its SHA-256 digest is persisted.
 func (s *Store) CreateAPICredential(ctx context.Context, userID, name string, expiresInDays int) (CreatedAPICredential, error) {
+	return s.CreateScopedAPICredential(ctx, userID, name, expiresInDays, []string{APICredentialResourceReadScope})
+}
+
+// CreateScopedAPICredential creates a credential with the explicitly selected scopes.
+func (s *Store) CreateScopedAPICredential(ctx context.Context, userID, name string, expiresInDays int, scopes []string) (CreatedAPICredential, error) {
+	if err := ValidateAPICredentialScopes(scopes); err != nil {
+		return CreatedAPICredential{}, err
+	}
 	name = strings.TrimSpace(name)
 	if userID == "" || len(name) < 1 || len(name) > 80 || expiresInDays < 1 || expiresInDays > 365 {
 		return CreatedAPICredential{}, ErrInvalidInput
@@ -866,7 +880,6 @@ func (s *Store) CreateAPICredential(ctx context.Context, userID, name string, ex
 	}
 	now := s.now().UTC()
 	expires := now.Add(time.Duration(expiresInDays) * 24 * time.Hour)
-	scopes := []string{APICredentialResourceReadScope}
 	scopesJSON, err := json.Marshal(scopes)
 	if err != nil {
 		return CreatedAPICredential{}, err

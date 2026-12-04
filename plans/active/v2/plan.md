@@ -78,9 +78,9 @@ Deliver Dashwise v2.0 as a single-binary Go + React release where:
 
 ## Progress
 
-- `v2-01-base`: reviewed (`draft_completed: true`)
-- `v2-02-icons`: reviewed (`draft_completed: true`)
-- `v2-03-activities`: reviewed (`draft_completed: true`)
+- `v2-01-base`: done (verified Go build/vet/test + Bun typecheck)
+- `v2-02-icons`: done (verified Go build/vet/test + Bun typecheck)
+- `v2-03-activities`: done (verified Go build/vet/test + Bun typecheck/tests)
 - `v2-04-redesign`: reviewed (`draft_completed: true`)
 - `v2-05-extra`: reviewed (`draft_completed: true`)
 - `v2-testing`: reviewed (`draft_completed: true`)

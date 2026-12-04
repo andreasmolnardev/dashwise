@@ -27,7 +27,7 @@ export type WidgetDefinition = {
   };
 };
 
-export type TemplateId = "main" | "left-middle" | "right-middle";
+export type TemplateId = "main" | "modern" | "left-middle" | "right-middle";
 export type ColumnName = "left" | "middle" | "right";
 export type GlanceableSide = "left" | "right";
 export type GlanceableSelection = { id: string; type: string };
@@ -153,6 +153,7 @@ function normalizeProgressKey(key: unknown) {
 
 export const TEMPLATE_OPTIONS: Array<{ id: TemplateId; label: string }> = [
   { id: "main", label: "Default" },
+  { id: "modern", label: "Modern" },
   { id: "left-middle", label: "Left Sidebar" },
 ];
 
@@ -221,6 +222,7 @@ export function inferTemplateFromColumns(
 }
 
 export function enabledColumnsFromTemplate(template: TemplateId): ColumnName[] {
+  if (template === "modern") return ["middle"];
   if (template === "left-middle") return ["left", "middle"];
   if (template === "right-middle") return ["middle", "right"];
   return ["left", "middle", "right"];
@@ -461,7 +463,9 @@ export function buildPageConfigPatch(
   glanceableCatalog?: GlanceableCatalogItem[],
 ) {
   const nextColumnsObject: Record<string, Record<string, any>> = {};
-  const templateColumns = enabledColumnsFromTemplate(template);
+  const templateColumns: ColumnName[] = template === "modern"
+    ? ["left", "middle", "right"]
+    : enabledColumnsFromTemplate(template);
 
   templateColumns.forEach((column) => {
     nextColumnsObject[column] = {};

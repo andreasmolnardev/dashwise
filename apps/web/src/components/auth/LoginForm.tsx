@@ -221,6 +221,20 @@ export default function LoginCard() {
           </Button>
         )}
 
+        {import.meta.env.DEV && (
+          <Button
+            type="button"
+            variant="ghost"
+            className="w-full text-xs text-muted-foreground hover:text-foreground"
+            onClick={() => {
+              sessionStorage.setItem("dashwise_local_mockup", "1");
+              window.location.assign("/home");
+            }}
+          >
+            Open local mockup (development only)
+          </Button>
+        )}
+
       </CardFooter>
     </Card>
   )

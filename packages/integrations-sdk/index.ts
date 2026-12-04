@@ -385,3 +385,5 @@ export function defineIntegration<
 ): IntegrationDefinition<Config, Resources, Widgets, Glanceables> {
   return definition;
 }
+
+export * from "./manifest";

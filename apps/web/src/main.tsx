@@ -6,6 +6,9 @@ import { QueryProvider } from '@/components/QueryProvider';
 import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
 import './app/globals.css';
+import { installMockApi } from './mockup/mockApi';
+
+installMockApi();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

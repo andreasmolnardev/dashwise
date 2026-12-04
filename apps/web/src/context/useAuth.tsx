@@ -1,5 +1,6 @@
 "use client"
 
+import { isLocalMockup, mockToken, mockUser } from "@/mockup/mockApi";
 import { authHeaders, backendUrl, updateUserPropertyAction } from '@/lib/apiClient';
 import { getClientSessionId } from "@/lib/session";
 import type { ActionAuth, AuthUserRecord, UserPropertyValue } from "@dashwise/types/sdk";
@@ -25,6 +26,7 @@ export function useAuth() {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<AuthUser>(() => {
     try {
+      if (isLocalMockup()) return { ...mockUser };
       const raw = typeof window !== "undefined" ? localStorage.getItem("dashwise_user") : null;
       return raw ? (JSON.parse(raw) as AuthUser) : EMPTY_AUTH_USER;
     } catch (e) {
@@ -34,6 +36,7 @@ export function useAuth() {
 
   const [token, setToken] = useState<string | null>(() => {
     try {
+      if (isLocalMockup()) return mockToken;
       if (typeof window === "undefined") return null;
 
       const localToken = localStorage.getItem("dashwise_token");
@@ -58,6 +61,7 @@ export function useAuth() {
   useEffect(() => {
     const syncStoredUser = () => {
       try {
+        if (isLocalMockup()) { setUser({ ...mockUser }); return; }
         const raw = localStorage.getItem("dashwise_user");
         setUser(raw ? (JSON.parse(raw) as AuthUser) : EMPTY_AUTH_USER);
       } catch {
@@ -84,6 +88,7 @@ export function useAuth() {
 
   const setAuth = useCallback((u: AuthUser | null, t?: string | null) => {
     try {
+      if (isLocalMockup()) { if (u) Object.assign(mockUser, u); setUser(u ?? EMPTY_AUTH_USER); setToken(t ?? null); window.dispatchEvent(new Event(AUTH_USER_UPDATED_EVENT)); return; }
       if (u === null) {
         localStorage.removeItem("dashwise_user");
         setUser(EMPTY_AUTH_USER);

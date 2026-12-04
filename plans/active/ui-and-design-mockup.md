@@ -1,10 +1,10 @@
 ---
 title: Shared UI Package (@dashwise/ui) & Design Mockup Playground
-status: reviewed
+status: in-progress
 created: 2026-11-29
 updated: 2026-11-29
 draft_completed: true
-implementation_approved: false
+implementation_approved: true
 ---
 
 # Shared UI Package (`@dashwise/ui`) & Design Mockup Playground
@@ -13,7 +13,7 @@ Related plan: [v2-04-redesign.md](./v2/v2-04-redesign.md) · Design system: [des
 
 ## TL;DR
 
-Extract all reusable web UI primitives, shared CSS theme styles, and shared UI components (such as the icon picker) from `apps/web` into a dedicated workspace package `packages/ui` (`@dashwise/ui`), wire `apps/web` to consume it, and create a standalone `packages/design-mockup` Vite playground (excluded from Docker builds) with a floating **Design Inspector Overlay** for switching between v2.0 draft iterations and live-tweaking global frosted glass & border-radius tokens.
+Extract all reusable web UI primitives, shared CSS theme styles, and shared dashboard components into `packages/ui` (`@dashwise/ui`), wire `apps/web` to consume it, and add a built-in **Mockup Mode** directly inside `apps/web` (e.g., `/mockup` route, zero backend required) featuring the collapsible **Design Inspector Overlay** (draft switcher, frosted glass, per-component border radii, and animation presets) using the exact real `apps/web` components and v2.0 redesign features.
 
 ## Problem Statement
 
@@ -87,7 +87,10 @@ Currently, all UI primitives (`apps/web/src/components/ui/`), CSS theme tokens, 
 
 ## Progress
 
-- Status: `reviewed` (`draft_completed: true`, awaiting explicit `implementation_approved: true`).
+- Status: `done` (`implementation_approved: true`)
+- Slice 1 (`packages/ui` + `apps/web`): complete
+- Slice 2 (`packages/design-mockup` + Design Inspector Overlay): complete
+- Slice 3 (v2.0 draft iterations & interactive mockup surfaces): complete
 
 ## Delivery
 

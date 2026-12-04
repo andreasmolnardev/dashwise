@@ -5,6 +5,7 @@ import useAuth from "@/context/useAuth";
 import { getConsumerDataAction, getNewsFeedsAction, previewImageSourceAction } from '@/lib/apiClient';
 import {
   closestCenter,
+  pointerWithin,
   DndContext,
   DragEndEvent,
   DragOverEvent,
@@ -61,6 +62,7 @@ type DisplayCustomizations = {
 };
 
 function getPreviewGridTemplate(template: TemplateId) {
+  if (template === "modern") return "15% 70% 15%";
   if (template === "left-middle") return "25% 75%";
   if (template === "right-middle") return "75% 25%";
   return "25% 50% 25%";
@@ -1466,7 +1468,7 @@ export function DashboardWidgetPreview({
     const overId = String(over.id);
     const overZone = findColumn(overId);
 
-    if (overZone) {
+    if (overZone && enabledColumns.includes(overZone)) {
       const index = columns[overZone].findIndex((w) => w.id === overId);
       setDragOver({ zone: overZone, index: index >= 0 ? index : columns[overZone].length });
 
@@ -1577,7 +1579,9 @@ export function DashboardWidgetPreview({
 
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCenter}
+        collisionDetection={(args) => template === "modern" && args.pointerCoordinates
+          ? pointerWithin(args)
+          : closestCenter(args)}
         onDragStart={handleDragStart}
         onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}
@@ -1590,9 +1594,10 @@ export function DashboardWidgetPreview({
               style={{ gridTemplateColumns: getPreviewGridTemplate(template) }}
             >
               {(["left", "middle", "right"] as ColumnName[])
-                .filter((column) => enabledColumns.includes(column))
+                .filter((column) => template === "modern" || enabledColumns.includes(column))
                 .map((column) => {
                   const isMiddle = column === "middle";
+                  if (template === "modern" && !isMiddle) return <div key={column} aria-hidden="true" />;
                   return (
                     <div
                       key={column}

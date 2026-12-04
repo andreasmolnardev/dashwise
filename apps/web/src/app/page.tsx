@@ -20,9 +20,14 @@ export default function Page() {
     }
   }
 
+  const isLocalMockup =
+    import.meta.env.DEV &&
+    typeof window !== "undefined" &&
+    window.sessionStorage.getItem("dashwise_local_mockup") === "1";
+
   const destination = loginToken
     ? `/auth${search}`
-    : hasStoredToken
+    : hasStoredToken || isLocalMockup
       ? "/home"
       : "/auth";
 

@@ -18,7 +18,8 @@
       "types": "./index.ts",
       "default": "./index.ts"
     },
-    "./AppIcon": "./AppIcon.tsx"
+    "./AppIcon": "./AppIcon.tsx",
+    "./material-symbols.css": "./material-symbols.css"
   },
   "types": "index.ts"
 }

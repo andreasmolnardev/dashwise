@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
 import { ClockAppearance } from "../settings/ClockFontSelectionCarousel";
 import useAuth from "@/context/useAuth";
+import { ClockDisplay } from "@dashwise/ui";
 
 type ClockWidgetProps = {
   format?: "24h" | "12h";
@@ -95,28 +96,14 @@ export default function ClockWidget({
     ...(style ?? {}),
   };
 
-  const letterStyle: React.CSSProperties = {
-    display: "inline-block",
-    position: "relative",
-    ...((outlineEnabled ?? clockAppearance?.outlineEnabled) ? {
-      WebkitTextStroke: `${outlineWidth ?? clockAppearance?.outlineWidth ?? 1}px ${outlineColor ?? clockAppearance?.outlineColor ?? "#000000"}`,
-      textStroke: `${outlineWidth ?? clockAppearance?.outlineWidth ?? 1}px ${outlineColor ?? clockAppearance?.outlineColor ?? "#000000"}`,
-    } : {}),
-  };
-
   return (
-    <div
-      className={cn(
-        isPreview ? "text-2xl text-center p-1 leading-none whitespace-nowrap" : "text-6xl text-center p-4 whitespace-nowrap",
-        className
-      )}
+    <ClockDisplay
+      time={time}
+      className={cn(isPreview ? "text-2xl text-center p-1 leading-none whitespace-nowrap" : "text-6xl text-center p-4 whitespace-nowrap", className)}
       style={finalStyle}
-    >
-      {time.split("").map((char, i) => (
-        <span key={i} style={char !== " " ? letterStyle : { margin: "0 4px" }}>
-          {char}
-        </span>
-      ))}
-    </div>
+      outlineEnabled={outlineEnabled ?? clockAppearance?.outlineEnabled}
+      outlineWidth={outlineWidth ?? clockAppearance?.outlineWidth}
+      outlineColor={outlineColor ?? clockAppearance?.outlineColor}
+    />
   );
 }

@@ -1,0 +1,1 @@
+{"name":"@dashwise/integrations-test-util","version":"2.0.0","type":"module","bin":{"dashwise-integration-test":"./cli.ts"},"dependencies":{"@dashwise/integrations-sdk":"workspace:*"}}

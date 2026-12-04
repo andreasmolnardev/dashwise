@@ -33,8 +33,11 @@ type Host interface {
 
 type Options struct {
 	InstanceID string
-	Config     map[string]any
-	Host       Host
+	// Permissions must be parsed from the static manifest before loading a bundle.
+	Permissions *CapabilityManifest
+	InstanceURL string
+	Config      map[string]any
+	Host        Host
 	// HostFactory receives the provider manifest before lifecycle hooks run. It
 	// lets the application bind manifest-declared resources without evaluating
 	// user supplied code or loading the bundle twice.
@@ -69,6 +72,8 @@ type Instance struct {
 	api         *goja.Object
 	manifest    Manifest
 	instanceID  string
+	permissions Capabilities
+	instanceURL string
 	host        Host
 	hookLimit   time.Duration
 	started     bool
@@ -188,12 +193,15 @@ func Load(ctx context.Context, bundle []byte, options Options) (*Instance, error
 		return nil, err
 	}
 	instance := &Instance{
-		rt: rt, instanceID: options.InstanceID, hookLimit: limit, logSink: options.Log,
+		rt: rt, instanceID: options.InstanceID, hookLimit: limit, logSink: options.Log, instanceURL: options.InstanceURL,
 		wake:            make(chan struct{}, 1),
 		done:            make(chan struct{}),
 		callbackTimers:  map[uint64]*dispatchItem{},
 		schedulerTimers: map[string]*dispatchItem{},
 		sockets:         map[*jsSocket]struct{}{},
+	}
+	if options.Permissions != nil {
+		instance.permissions = options.Permissions.Capabilities
 	}
 	instance.installGlobals()
 	if _, err := rt.RunString(string(bundle)); err != nil {
@@ -427,7 +435,7 @@ func (i *Instance) makeAPI(config map[string]any) (*goja.Object, error) {
 	secrets := i.rt.NewObject()
 	_ = secrets.Set("get", i.bridge("secrets.get"))
 	_ = api.Set("secrets", secrets)
-	for _, namespace := range []string{"resources", "storage", "actions", "activities", "events", "http", "websocket", "mcp", "scheduler", "logger"} {
+	for _, namespace := range []string{"resources", "storage", "actions", "activities", "events", "http", "websocket", "mcp", "scheduler", "logger", "filesystem", "notifications"} {
 		object := i.rt.NewObject()
 		_ = api.Set(namespace, object)
 	}
@@ -448,7 +456,7 @@ func (i *Instance) makeAPI(config map[string]any) (*goja.Object, error) {
 		return nil, err
 	}
 	_ = api.Set("resources", resourceProxy)
-	for _, ns := range []string{"storage", "actions", "activities", "events", "http", "websocket", "mcp", "scheduler", "logger"} {
+	for _, ns := range []string{"storage", "actions", "activities", "events", "http", "websocket", "mcp", "scheduler", "logger", "filesystem", "notifications"} {
 		proxy, err := i.rt.RunString(`(function(ns) { return new Proxy({}, {get: function(_, method) {
       if (method === "then") return undefined;
       if (typeof method !== "string") return undefined;
@@ -502,6 +510,17 @@ func (i *Instance) makeAPI(config map[string]any) (*goja.Object, error) {
 	})
 	_ = i.rt.Set("__dashwiseCall", func(call goja.FunctionCall) goja.Value {
 		operation := call.Argument(0).String()
+		if operation == "websocket.connect" {
+			args, err := exportArray(call.Argument(1))
+			if err != nil {
+				panic(i.rt.NewGoError(err))
+			}
+			if err := CheckPermission(i.permissions, operation, args, i.instanceURL); err != nil {
+				promise, _, reject := i.rt.NewPromise()
+				_ = reject(i.rt.NewGoError(err))
+				return i.rt.ToValue(promise)
+			}
+		}
 		if value, handled := i.runtimeCall(operation, call.Argument(1)); handled {
 			return value
 		}
@@ -515,6 +534,9 @@ func (i *Instance) makeAPI(config map[string]any) (*goja.Object, error) {
 		operation := call.Argument(0).String()
 		args, err := exportArray(call.Argument(1))
 		if err != nil {
+			panic(i.rt.NewGoError(err))
+		}
+		if err := CheckPermission(i.permissions, operation, args, i.instanceURL); err != nil {
 			panic(i.rt.NewGoError(err))
 		}
 		if i.host == nil {
@@ -545,6 +567,10 @@ func (i *Instance) bridge(operation string) func(goja.FunctionCall) goja.Value {
 
 func (i *Instance) callBridge(operation string, args []any) goja.Value {
 	promise, resolve, reject := i.rt.NewPromise()
+	if err := CheckPermission(i.permissions, operation, args, i.instanceURL); err != nil {
+		_ = reject(i.rt.NewGoError(err))
+		return i.rt.ToValue(promise)
+	}
 	if i.host == nil {
 		_ = reject(i.rt.NewGoError(errors.New("integration host bridge is unavailable")))
 		return i.rt.ToValue(promise)

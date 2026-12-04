@@ -15,6 +15,7 @@ import (
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/news"
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/notifications"
 	"github.com/andreasmolnardev/dashwise/apps/backend/internal/resources"
+	"github.com/andreasmolnardev/dashwise/apps/backend/internal/retention"
 )
 
 type UserLister interface {
@@ -22,6 +23,7 @@ type UserLister interface {
 }
 
 type Options struct {
+	Retention             *retention.Store
 	Users                 UserLister
 	News                  *news.Store
 	NewsFetcher           *news.Fetcher
@@ -38,6 +40,7 @@ type Options struct {
 }
 
 type Runner struct {
+	retention             *retention.Store
 	users                 UserLister
 	news                  *news.Store
 	newsFetcher           *news.Fetcher
@@ -73,7 +76,7 @@ func New(options Options) (*Runner, error) {
 		options.Logger = slog.Default()
 	}
 	return &Runner{
-		users: options.Users, news: options.News, newsFetcher: options.NewsFetcher,
+		retention: options.Retention, users: options.Users, news: options.News, newsFetcher: options.NewsFetcher,
 		resources: options.Resources, activities: options.Activities, integrations: options.Integrations,
 		monitoring: options.Monitoring, notifications: options.Notifications,
 		newsInterval: options.NewsInterval, monitorInterval: options.MonitorInterval, activityInterval: options.ActivityInterval,
@@ -382,6 +385,9 @@ func (r *Runner) materializeNewsResources(ctx context.Context, owner string) err
 }
 
 func (r *Runner) pruneActivities(ctx context.Context) error {
+	if r.retention != nil {
+		return r.retention.Cleanup(ctx, time.Now())
+	}
 	deleted, err := r.activities.DeleteExpired(ctx, r.activityRetentionDays)
 	if err != nil {
 		return err

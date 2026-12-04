@@ -1,4 +1,5 @@
 'use client';
+import { SearchTrigger } from "@dashwise/ui";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
 import useAuth, { COMMAND_BAR_OPEN_EVENT } from "@/context/useAuth";
 import { useActivity } from "@/context/ActivityContext";
@@ -59,20 +60,7 @@ export default function SearchBar({
   return (
     <>
       {showTrigger && (
-        <div
-          className={`flex items-center justify-center border frosted rounded-lg
-            focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500
-            transition-transform duration-300 ${redirecting ? 'scale-105 opacity-70' : 'scale-100 opacity-100'}`}
-        >
-          <input
-            type="text"
-            data-slot="input"
-            className="w-full bg-transparent px-3 py-2 text-[0.875rem] font-medium text-gray dark:text-white placeholder-(--text-on-frosted) hover:placeholder-(--text-color)
-                   focus:outline-none"
-            placeholder="Search..."
-            onFocus={handleFocus}
-          />
-        </div>
+        <SearchTrigger onClick={handleFocus} className={redirecting ? "scale-105 opacity-70" : undefined} />
       )}
 
       {enableGlobalShortcut && <CommandBarHost />}

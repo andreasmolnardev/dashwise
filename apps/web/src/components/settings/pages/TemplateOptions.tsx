@@ -24,7 +24,13 @@ export function TemplateOptions({ template, onTemplateChange }: TemplateOptionsP
             }`}
           >
             <div className="mb-2 flex h-10 w-20 rounded border border-white/40 p-1">
-              {option.id === "main" ? (
+              {option.id === "modern" ? (
+                <>
+                  <span className="h-full w-[15%]" />
+                  <span className="h-full flex-1 rounded-sm border border-white/40" />
+                  <span className="h-full w-[15%]" />
+                </>
+              ) : option.id === "main" ? (
                 <>
                   <span className="h-full w-1/4 rounded-sm border border-white/40" />
                   <span className="mx-1 h-full flex-1 rounded-sm border border-white/40" />

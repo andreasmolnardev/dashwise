@@ -23,6 +23,19 @@ configuration:
       key: "link-view"
       template: "link-view"
       category: "Links"
+      data:
+        input:
+          tabStyle:
+            type: "select"
+            label: "Link Group Tabs Style"
+            default: "default"
+            options:
+              - value: "default"
+                label: "Default"
+              - value: "centered"
+                label: "Centered"
+              - value: "sliding"
+                label: "Sliding pill"
     - name: "Latest Links"
       key: "latest-links"
       template: "latest-links"

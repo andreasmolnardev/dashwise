@@ -1,10 +1,10 @@
 ---
 title: "v2-03-activities: Live Activities, Web Push & Activity Clock"
-status: reviewed
+status: done
 created: 2026-11-27
-updated: 2026-11-28
+updated: 2026-11-29
 draft_completed: true
-implementation_approved: false
+implementation_approved: true
 ---
 
 # v2-03-activities: Live Activities, Web Push & Activity Clock

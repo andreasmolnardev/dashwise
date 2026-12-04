@@ -168,7 +168,7 @@ function ResolvedWidget({
       return <ProgressWidget period={progressPeriod} className={finalClassName} />;
 
     case "link-view":
-      return <LinkView />;
+      return <LinkView tabStyle={renderParams?.input?.tabStyle ?? renderParams?.tabStyle} />;
 
     case "shortcuts":
       return <ShortcutsWidget className={finalClassName} shortcutIds={Array.isArray(renderParams?.shortcutIds) ? renderParams.shortcutIds : []} />;

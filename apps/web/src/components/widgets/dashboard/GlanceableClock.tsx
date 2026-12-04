@@ -16,6 +16,9 @@ import { Bell, CalendarDays } from "lucide-react";
 import { readPageIntegrationConsumer } from "@/lib/pageIntegrationDataCache";
 import type { ClockAppearance } from "../../settings/ClockFontSelectionCarousel";
 import ActivityStream from "@/components/activity/ActivityStream";
+import ActivityClockWidget from "../ActivityClockWidget";
+import { useActivityPage } from "@/hooks/useActivities";
+import { MaterialSymbolsIcon } from "@dashwise/ui";
 
 const GlanceableComponent = lazy(() => import("@dashwise/integrationskit/Glanceable"));
 const SdkIntegrationGlanceable = lazy(() => import("../SdkIntegrationContribution").then((module) => ({ default: module.SdkIntegrationGlanceable })));
@@ -63,6 +66,7 @@ export default function GlanceableClockWidget({ className, params, isPreview, la
   const { pageConfig } = usePageConfig();
   const { user } = useAuth();
   const localization = useLocalization();
+  const activityQuery = useActivityPage({ page: 1, perPage: 10 });
   const clockStyle = params?.["clock-style"] as Record<string, any> | undefined;
   const clockAppearance = user?.appearancePreferences?.clock as ClockAppearance | undefined;
 
@@ -129,6 +133,20 @@ export default function GlanceableClockWidget({ className, params, isPreview, la
         <GlanceableRow items={frameItems} formatters={localization} isPreview={isPreview} />
       </section>
     );
+  }
+
+  if (!isPreview && activityQuery.data?.items.length) {
+    return <ActivityClockWidget className={className} clockProps={{
+      font: clockStyle?.defaultFont ?? clockAppearance?.defaultFont,
+      weight: clockStyle?.fontWeight, color: clockStyle?.color,
+      letterSpacing: clockStyle?.letterSpacing, opacity: clockStyle?.opacity,
+      outlineEnabled: clockStyle?.outlineEnabled, outlineColor: clockStyle?.outlineColor,
+      outlineWidth: clockStyle?.outlineWidth,
+    }} activities={activityQuery.data.items.map((activity) => ({
+      id: activity.id, label: activity.title,
+      icon: <MaterialSymbolsIcon name={activity.severity === "error" ? "error" : activity.severity === "warning" ? "warning" : "info"} size={18} />,
+      state: activity.severity === "error" ? "failed" : undefined,
+    }))} />;
   }
 
   const previewGridStyle = isPreview

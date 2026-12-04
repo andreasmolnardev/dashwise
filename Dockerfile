@@ -39,6 +39,11 @@ RUN bun run --cwd packages/assets build
 RUN bun run --cwd apps/web build
 
 FROM golang:1.26-alpine AS backend-build
+ARG DASHWISE_VERSION=dev
+ARG DASHWISE_BRANCH=unknown
+ARG DASHWISE_COMMIT_SHA=unknown
+ARG DASHWISE_BUILD_DATE=unknown
+ARG DASHWISE_CHANNEL=dev
 WORKDIR /src
 COPY apps/backend/go.mod apps/backend/go.sum ./apps/backend/
 COPY packages/foundation/go.mod ./packages/foundation/go.mod
@@ -48,10 +53,19 @@ RUN go mod download
 WORKDIR /src
 COPY . .
 WORKDIR /src/apps/backend
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/dashwise ./cmd/dashwise
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X github.com/andreasmolnardev/dashwise/apps/backend/internal/buildinfo.Version=${DASHWISE_VERSION} -X github.com/andreasmolnardev/dashwise/apps/backend/internal/buildinfo.Branch=${DASHWISE_BRANCH} -X github.com/andreasmolnardev/dashwise/apps/backend/internal/buildinfo.CommitSHA=${DASHWISE_COMMIT_SHA} -X github.com/andreasmolnardev/dashwise/apps/backend/internal/buildinfo.BuildDate=${DASHWISE_BUILD_DATE} -X github.com/andreasmolnardev/dashwise/apps/backend/internal/buildinfo.Channel=${DASHWISE_CHANNEL}" -o /out/dashwise ./cmd/dashwise
 
 FROM alpine:3.22
 ARG DASHWISE_VERSION=dev
+ARG DASHWISE_BRANCH=unknown
+ARG DASHWISE_COMMIT_SHA=unknown
+ARG DASHWISE_BUILD_DATE=unknown
+ARG DASHWISE_CHANNEL=dev
+LABEL org.opencontainers.image.version="${DASHWISE_VERSION}" \
+      org.opencontainers.image.revision="${DASHWISE_COMMIT_SHA}" \
+      org.opencontainers.image.created="${DASHWISE_BUILD_DATE}" \
+      org.opencontainers.image.ref.name="${DASHWISE_BRANCH}" \
+      io.dashwise.channel="${DASHWISE_CHANNEL}"
 WORKDIR /app
 RUN apk add --no-cache ca-certificates tzdata && \
     mkdir -p /data /app/public
