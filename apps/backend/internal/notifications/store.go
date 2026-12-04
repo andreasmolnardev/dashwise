@@ -114,6 +114,7 @@ func (s *Store) Initialize(ctx context.Context) error {
 			for _, q := range []string{
 				`ALTER TABLE notification_items ADD COLUMN dismissed_at TEXT`,
 				`ALTER TABLE notification_items ADD COLUMN expires_at TEXT`,
+				`DROP INDEX IF EXISTS notification_items_by_expiry`,
 				`CREATE INDEX notification_items_by_expiry ON notification_items(expires_at) WHERE expires_at IS NOT NULL`,
 			} {
 				if _, err := tx.ExecContext(ctx, q); err != nil {

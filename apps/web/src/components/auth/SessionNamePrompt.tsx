@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useAuth from "@/context/useAuth";
+import { useNotification } from "@/context/NotificationContext";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -34,12 +35,15 @@ function wasPromptDismissed(storageKey: string | null) {
 
 export default function SessionNamePrompt() {
   const { token, user } = useAuth();
+  const { notify } = useNotification();
   const sessionId = getClientSessionId();
   const storageKey = user?.id && sessionId ? dismissalStorageKey(user.id, sessionId) : null;
   const queryClient = useQueryClient();
   const [dismissedKey, setDismissedKey] = useState(() => wasPromptDismissed(storageKey) ? storageKey : null);
   const [displayName, setDisplayName] = useState(defaultSessionName);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const notifiedKey = useRef<string | null>(null);
 
   useEffect(() => {
     setDismissedKey(wasPromptDismissed(storageKey) ? storageKey : null);
@@ -83,6 +87,7 @@ export default function SessionNamePrompt() {
   const closePrompt = () => {
     if (renameMutation.isPending) return;
     setError(null);
+    setOpen(false);
     persistDismissal();
   };
 
@@ -96,12 +101,14 @@ export default function SessionNamePrompt() {
 
     setError(null);
     if (nextName === sessionQuery.data?.displayName) {
+      setOpen(false);
       persistDismissal();
       return;
     }
 
     try {
       await renameMutation.mutateAsync(nextName);
+      setOpen(false);
       persistDismissal();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not rename this device.");
@@ -110,11 +117,23 @@ export default function SessionNamePrompt() {
 
   const isDefaultName = sessionQuery.data?.displayName?.trim().toLowerCase() === defaultSessionName.toLowerCase();
   const isDismissed = dismissedKey === storageKey && storageKey !== null;
-  const open = Boolean(token && sessionId && sessionQuery.data && isDefaultName && !isDismissed);
+  const shouldOfferName = Boolean(token && sessionId && sessionQuery.data && isDefaultName && !isDismissed);
+
+  useEffect(() => {
+    if (!shouldOfferName || !storageKey || notifiedKey.current === storageKey) return;
+    notifiedKey.current = storageKey;
+    notify({
+      title: "Customize your session name",
+      description: "Choose a name to recognize this session on your devices.",
+      action: { label: "Customize", onClick: () => setOpen(true) },
+      duration: 0,
+    });
+  }, [notify, shouldOfferName, storageKey]);
+
   const isPending = renameMutation.isPending;
 
   return (
-    <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && closePrompt()}>
+    <Dialog open={open} onOpenChange={(nextOpen) => nextOpen ? setOpen(true) : closePrompt()}>
       <DialogContent className="frosted text-foreground sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Name this device</DialogTitle>

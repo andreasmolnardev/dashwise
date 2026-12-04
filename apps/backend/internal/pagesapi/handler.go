@@ -109,21 +109,12 @@ func (h *Handler) createHome(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 500, map[string]string{"error": "could not load home page"})
 		return
 	}
-	if existing.Config != nil {
-		writeJSON(w, 200, map[string]any{"success": true, "created": false, "config": existing.Config})
-		return
-	}
-	config := map[string]any{"template": "main", "columns": map[string]any{
-		"left":   map[string]any{"placeholder": map[string]any{"height": "$main-clock"}},
-		"middle": map[string]any{"main-clock": map[string]any{"index": 0, "glanceables": map[string]any{"date": nil, "weather": nil}}, "search-bar": map[string]any{"index": 1}, "link-view": map[string]any{"index": 2}},
-		"right":  map[string]any{"placeholder": map[string]any{"height": "$main-clock"}},
-	}}
-	record, err := h.store.Put(r.Context(), owner, "home", config)
+	record, err := h.store.EnsureHome(r.Context(), owner)
 	if err != nil {
 		writeJSON(w, 500, map[string]string{"error": "could not create home page"})
 		return
 	}
-	writeJSON(w, 200, map[string]any{"success": true, "created": true, "config": record.Config})
+	writeJSON(w, 200, map[string]any{"success": true, "created": existing.Config == nil, "config": record.Config})
 }
 func (h *Handler) migrateLegacy(w http.ResponseWriter, r *http.Request) {
 	if _, ok := h.owner(w, r); !ok {

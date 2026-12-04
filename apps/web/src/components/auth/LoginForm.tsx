@@ -30,6 +30,7 @@ export default function LoginCard() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [totp, setTotp] = useState("")
+  const [loginStep, setLoginStep] = useState<"credentials" | "totp">("credentials")
   const [deviceCode, setDeviceCode] = useState<string | null>(null)
   const deviceSocket = useRef<WebSocket | null>(null)
   const appConfigQuery = useQuery({ queryKey: queryKeys.appConfig, queryFn: getAppConfigAction });
@@ -87,31 +88,34 @@ export default function LoginCard() {
   }, [navigate, notify, setAuth]);
 
 
-  //on load: check for existing auth, validate using /api/v1/auth/validate-auth endpoint if returned success to /home
-   useEffect(() => {
-    const validateAuth = async () => {
-      const tokenToCheck = token;
-      if (!tokenToCheck) return;
+  useEffect(() => {
+    const loginToken = new URLSearchParams(window.location.search).get("loginToken");
+    const tokenToCheck = loginToken || token;
+    if (!tokenToCheck) return;
 
-      try {
-        try {
-          await validateAuthTokenAction({ token: tokenToCheck });
-          navigate("/home");
-        } catch (e) {
-          // ignore
-        }
-      } catch (err) {
-        console.error("Auth validation failed:", err);
+    let active = true;
+    void validateAuthTokenAction({ token: tokenToCheck }).then((result) => {
+      if (!active) return;
+      setClientSessionId(result.sessionId);
+      setAuth(result.user, result.token || tokenToCheck);
+      navigate("/home", { replace: true });
+    }).catch(() => {
+      if (active && loginToken) {
+        notify({ title: "Development login failed", description: "This login link is invalid or expired. Restart the backend and use its latest link.", variant: "error" });
       }
-    };
+    });
 
-    validateAuth();
-  }, [navigate, token]);
+    return () => { active = false; };
+  }, [navigate, notify, setAuth, token]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     try {
-      const { token: newToken, sessionId, user } = await loginMutation.mutateAsync({ email, password, ...(totp.trim() ? { totp: totp.trim() } : {}) }) as { token: string; sessionId: string; user: import("@dashwise/types/sdk").AuthUserRecord };
+      const { token: newToken, sessionId, user } = await loginMutation.mutateAsync({
+        email,
+        password,
+        ...(loginStep === "totp" ? { totp: totp.trim() } : {}),
+      }) as { token: string; sessionId: string; user: import("@dashwise/types/sdk").AuthUserRecord };
       setClientSessionId(sessionId);
       setAuth(user, newToken);
 
@@ -122,9 +126,18 @@ export default function LoginCard() {
         setTotp("");
         navigate("/home");
       }, 2000);
-    } catch (err: any) {
-      console.error(err);
-      notify({ title: "Login failed", description: err?.message || "Login failed", variant: "error" });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Login failed";
+      if (loginStep === "credentials" && message.toLowerCase().includes("totp code required")) {
+        setTotp("");
+        setLoginStep("totp");
+        return;
+      }
+      notify({
+        title: loginStep === "totp" ? "Verification failed" : "Login failed",
+        description: message,
+        variant: "error",
+      });
     }
   }
 
@@ -132,110 +145,130 @@ export default function LoginCard() {
   return (
     <Card className="w-full max-w-sm frosted text-foreground backdrop-saturate-90 backdrop-brightness-90">
       <CardHeader>
-        <CardTitle>Welcome back to Dashwise!</CardTitle>
+        <CardTitle>{loginStep === "totp" ? "Verify 2FA Code" : "Welcome back to Dashwise!"}</CardTitle>
         <CardDescription className="text-muted-foreground">
-          Login using your credentials below.
+          {loginStep === "totp"
+            ? "Enter the code from your authenticator app to finish signing in."
+            : "Login using your credentials below."}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleLogin} className="flex flex-col gap-6">
-          <div className="grid gap-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="m@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="frosted"
-              required
-            />
-          </div>
-          <div className="grid gap-2">
-            <div className="flex items-center">
-              <Label htmlFor="password">Password</Label>
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button
-                    variant="link"
-                    type="button"
-                    className="ml-auto inline-block h-auto p-0 text-sm underline-offset-4 hover:underline"
-                  >
-                    Forgot your password?
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-[425px] frosted text-foreground">
-                  <DialogHeader>
-                    <DialogTitle>Problems Authenticating?</DialogTitle>
-                      <div>
-                        <h3 className="font-semibold">If you're a user...</h3>
-                        <p className="text-(--text-on-frosted)">Contact your admin.</p>
-                      </div>
-                      <div>
-                        <h3 className="font-semibold">If you're an admin...</h3>
-                        <p className="text-(--text-on-frosted)">
-                          Ask your Dashwise administrator to reset your account password.
-                        </p>
-                      </div>
-                  </DialogHeader>
-                </DialogContent>
-              </Dialog>
-            </div>
-            <Input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="frosted"
-              required
-            />
-            <div className="grid gap-2">
-              <Label htmlFor="totp">Authenticator code (if enabled)</Label>
-              <Input
-                id="totp"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                placeholder="123456"
-                value={totp}
-                onChange={(e) => setTotp(e.target.value)}
-                className="frosted"
-              />
-            </div>
-            <p className="text-sm text-muted-foreground">Or login using Device Code <strong>{deviceCode ?? "connecting..."}</strong></p>
+          <div key={loginStep} className="flex flex-col gap-6 animate-in fade-in-0 zoom-in-95 duration-300">
+            {loginStep === "credentials" ? (
+              <>
+                <div className="grid gap-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="m@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="frosted"
+                    required
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <div className="flex items-center">
+                    <Label htmlFor="password">Password</Label>
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <Button
+                          variant="link"
+                          type="button"
+                          className="ml-auto inline-block h-auto p-0 text-sm underline-offset-4 hover:underline"
+                        >
+                          Forgot your password?
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="sm:max-w-[425px] frosted text-foreground">
+                        <DialogHeader>
+                          <DialogTitle>Problems Authenticating?</DialogTitle>
+                          <div>
+                            <h3 className="font-semibold">If you're a user...</h3>
+                            <p className="text-(--text-on-frosted)">Contact your admin.</p>
+                          </div>
+                          <div>
+                            <h3 className="font-semibold">If you're an admin...</h3>
+                            <p className="text-(--text-on-frosted)">
+                              Ask your Dashwise administrator to reset your account password.
+                            </p>
+                          </div>
+                        </DialogHeader>
+                      </DialogContent>
+                    </Dialog>
+                  </div>
+                  <Input
+                    id="password"
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="frosted"
+                    required
+                  />
+                </div>
+                <p className="text-sm text-muted-foreground">Or login using Device Code <strong>{deviceCode ?? "connecting..."}</strong></p>
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-muted-foreground">Authenticator verification for {email}.</p>
+                <div className="grid gap-2">
+                  <Label htmlFor="totp">Authenticator code</Label>
+                  <Input
+                    id="totp"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    placeholder="123456"
+                    value={totp}
+                    onChange={(e) => setTotp(e.target.value)}
+                    className="frosted"
+                    required
+                    autoFocus
+                  />
+                </div>
+                <Button type="button" variant="link" className="self-start p-0" onClick={() => { setTotp(""); setLoginStep("credentials"); }}>
+                  Back to login
+                </Button>
+              </>
+            )}
           </div>
 
           <Button type="submit" className="w-full" disabled={loginMutation.isPending}>
-            {loginMutation.isPending ? "Logging in..." : "Login"}
+            {loginMutation.isPending
+              ? loginStep === "totp" ? "Verifying..." : "Logging in..."
+              : loginStep === "totp" ? "Verify code" : "Login"}
           </Button>
         </form>
       </CardContent>
-      <CardFooter className="flex-col gap-2">
-        <Button variant="outline" className="w-full frosted">
-                    <Link to="/auth/signup">Sign up instead</Link>
-        </Button>
-
-        {(enableSSO === true)  && (
+      {loginStep === "credentials" && (
+        <CardFooter className="-mt-4 flex-col gap-2">
           <Button variant="outline" className="w-full frosted">
-            <a href="/api/v1/auth/sso">Use SSO</a>
+            <Link to="/auth/signup">Sign up instead</Link>
           </Button>
-        )}
 
-        {import.meta.env.DEV && (
-          <Button
-            type="button"
-            variant="ghost"
-            className="w-full text-xs text-muted-foreground hover:text-foreground"
-            onClick={() => {
-              sessionStorage.setItem("dashwise_local_mockup", "1");
-              window.location.assign("/home");
-            }}
-          >
-            Open local mockup (development only)
-          </Button>
-        )}
+          {enableSSO === true && (
+            <Button variant="outline" className="w-full frosted">
+              <a href="/api/v1/auth/sso">Use SSO</a>
+            </Button>
+          )}
 
-      </CardFooter>
+          {import.meta.env.DEV && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="w-full text-xs text-muted-foreground hover:text-foreground"
+              onClick={() => {
+                sessionStorage.setItem("dashwise_local_mockup", "1");
+                window.location.assign("/home");
+              }}
+            >
+              Open local mockup (development only)
+            </Button>
+          )}
+        </CardFooter>
+      )}
     </Card>
   )
 }

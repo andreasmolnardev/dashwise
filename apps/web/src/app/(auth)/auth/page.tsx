@@ -1,13 +1,6 @@
-import AuthWelcomeFormComponent from "@/components/auth/AuthWelcomeForm";
-import config from "@/lib/config";
+import { Navigate, useLocation } from "react-router-dom";
 
 export default function AuthWelcomePage() {
-    return (
-        <div
-            style={{ backgroundImage: `url(${config.default_bg_url})`, backgroundSize: 'cover', backgroundPosition: 'center' }}
-            className="flex items-center justify-center min-h-screen"
-        >
-            <AuthWelcomeFormComponent />
-        </div>
-    );
+    const location = useLocation();
+    return <Navigate to={`/auth/login${location.search}`} replace />;
 }

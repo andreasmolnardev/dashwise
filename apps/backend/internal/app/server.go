@@ -68,17 +68,18 @@ import (
 )
 
 type App struct {
-	server       *http.Server
-	db           *foundation.DB
-	sdkManager   *sdkmanager.Manager
-	registry     *resources.Registry
-	resources    *resources.Store
-	views        *views.Store
-	links        *links.Store
-	news         *news.Store
-	auth         *auth.Store
-	workerCancel context.CancelFunc
-	workers      sync.WaitGroup
+	server                *http.Server
+	db                    *foundation.DB
+	sdkManager            *sdkmanager.Manager
+	registry              *resources.Registry
+	resources             *resources.Store
+	views                 *views.Store
+	links                 *links.Store
+	news                  *news.Store
+	auth                  *auth.Store
+	workerCancel          context.CancelFunc
+	workers               sync.WaitGroup
+	developmentLoginToken string
 }
 
 func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, error) {
@@ -422,6 +423,7 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 	}
 	systemHandler, err := systemapi.NewWithOptions(authenticateOwner(authStore), systemapi.Options{
 		Version: cfg.Version, GitHubRepo: cfg.GitHubRepo, DisableSignup: cfg.DisableSignup, Retention: retentionStore,
+		IconCacheDir: filepath.Join(cfg.DataDir, "icons"),
 	})
 	if err != nil {
 		_ = db.Close()
@@ -498,12 +500,15 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 	mux.Handle("/api/v1/activity", activityRealtimeHandler)
 	mux.Handle("/api/v1/integrations/{integrationId}/activities", activitiesHandler)
 	mux.Handle("/api/v1/wallpapers", wallpapersHandler)
+	mux.Handle("/icons/", systemHandler)
 	mux.Handle("/api/v1/appInfo", systemHandler)
 	mux.Handle("/api/v1/system/build-info", systemHandler)
 	mux.Handle("/api/v1/system/retention", systemHandler)
 	mux.Handle("/api/v1/icons/", iconsHandler)
 	mux.Handle("/api/v1/ai/", aiHandler)
 	mux.Handle("/api/v1/integrations/caldav/", calendarHandler)
+	mux.Handle("/api/v1/integrations/caldav/calendars", calendarHandler)
+	mux.Handle("/api/v1/integrations/caldav/events", calendarHandler)
 	mux.Handle("/api/v1/migration/", transferHandler)
 	mux.Handle("/api/v1/integrations", integrationsHandler)
 	mux.Handle("/api/v1/integrations/", integrationsHandler)
@@ -523,7 +528,25 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 	mux.Handle("/api/", http.NotFoundHandler())
 	mux.Handle("/", frontend(cfg.WebDist))
 
-	app := &App{db: db, sdkManager: sdkManager, registry: registry, resources: resourceStore, views: viewStore, links: linksStore, news: newsStore, auth: authStore, server: &http.Server{
+	var developmentLoginToken string
+	if cfg.Environment == "development" {
+		devSession, err := authStore.CreateDevelopmentSession(ctx)
+		if err != nil {
+			_ = db.Close()
+			return nil, fmt.Errorf("create development login session: %w", err)
+		}
+		if _, err := pagesStore.EnsureHome(ctx, devSession.User.ID); err != nil {
+			_ = db.Close()
+			return nil, fmt.Errorf("create development user's default dashboard: %w", err)
+		}
+		if err := linksStore.EnsureDevelopmentDefaultLinks(ctx, devSession.User.ID); err != nil {
+			_ = db.Close()
+			return nil, fmt.Errorf("create development user's default links: %w", err)
+		}
+		developmentLoginToken = devSession.Token
+	}
+
+	app := &App{db: db, sdkManager: sdkManager, registry: registry, resources: resourceStore, views: viewStore, links: linksStore, news: newsStore, auth: authStore, developmentLoginToken: developmentLoginToken, server: &http.Server{
 		Addr:              cfg.Address,
 		Handler:           requestLog(cors(mux), logger),
 		ReadHeaderTimeout: 10 * time.Second,
@@ -745,8 +768,12 @@ func bearerToken(r *http.Request) string {
 	return strings.TrimSpace(value[len("Bearer "):])
 }
 
-func (app *App) ListenAndServe() error {
-	return app.server.ListenAndServe()
+func (a *App) DevelopmentLoginToken() string {
+	return a.developmentLoginToken
+}
+
+func (a *App) ListenAndServe() error {
+	return a.server.ListenAndServe()
 }
 
 func (app *App) Shutdown(ctx context.Context) error {
@@ -878,7 +905,7 @@ func cors(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Session-Id")
+		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Session-Id, X-Client-Type, X-Platform")
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)
 			return

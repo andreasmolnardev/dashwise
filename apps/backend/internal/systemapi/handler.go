@@ -20,14 +20,20 @@ import (
 )
 
 type Handler struct {
-	retention     *retention.Store
-	auth          resourceapi.Authenticate
-	client        *http.Client
-	mux           *http.ServeMux
-	iconsDir      string
-	iconsMu       sync.Mutex
-	versions      *VersionChecker
-	disableSignup bool
+	retention       *retention.Store
+	auth            resourceapi.Authenticate
+	client          *http.Client
+	mux             *http.ServeMux
+	iconsDir        string
+	webIconsDir     string
+	iconManifest    []byte
+	iconManifestMu  sync.RWMutex
+	iconFilesURL    string
+	iconManifestURL string
+	iconClient      *http.Client
+	iconsMu         sync.Mutex
+	versions        *VersionChecker
+	disableSignup   bool
 }
 
 type Options struct {
@@ -35,6 +41,7 @@ type Options struct {
 	Version       string
 	GitHubRepo    string
 	DisableSignup bool
+	IconCacheDir  string
 }
 
 func New(auth resourceapi.Authenticate) (http.Handler, error) {
@@ -53,14 +60,30 @@ func NewWithOptions(auth resourceapi.Authenticate, options Options) (*Handler, e
 	if webDist == "" {
 		webDist = "../../web/dist"
 	}
-	h := &Handler{auth: auth, client: &http.Client{Timeout: 8 * time.Second}, mux: http.NewServeMux(), iconsDir: filepath.Join(webDist, "icons"), versions: NewVersionChecker(options.Version, options.GitHubRepo), disableSignup: options.DisableSignup}
-	h.retention = options.Retention
+	iconCacheDir := strings.TrimSpace(options.IconCacheDir)
+	if iconCacheDir == "" {
+		iconCacheDir = filepath.Join(webDist, "icons")
+	} else if err := prepareIconCache(iconCacheDir); err != nil {
+		return nil, fmt.Errorf("prepare lazy icon cache: %w", err)
+	}
+	h := &Handler{retention: options.Retention, auth: auth, client: &http.Client{Timeout: 8 * time.Second}, mux: http.NewServeMux(), iconsDir: iconCacheDir, webIconsDir: filepath.Join(webDist, "icons"), iconFilesURL: iconFilesURL, iconManifestURL: iconManifestURL, iconClient: &http.Client{Timeout: 30 * time.Second}, versions: NewVersionChecker(options.Version, options.GitHubRepo), disableSignup: options.DisableSignup}
+	if manifest, err := os.ReadFile(filepath.Join(h.iconsDir, "index.json")); err == nil {
+		h.iconManifest = manifest
+	}
+	h.mux.Handle("/icons/", http.StripPrefix("/icons/", http.HandlerFunc(h.serveIcon)))
 	h.mux.HandleFunc("GET /api/v1/system/build-info", h.buildInfo)
 	h.mux.HandleFunc("GET /api/v1/system/retention", h.retentionPolicy)
 	h.mux.HandleFunc("PUT /api/v1/system/retention", h.retentionPolicy)
 	h.mux.HandleFunc("GET /api/v1/appInfo", h.appInfo)
 	h.mux.HandleFunc("GET /api/v1/locations", h.locations)
 	h.mux.HandleFunc("GET /api/v1/jobs/pullIcons", h.pullIcons)
+	go func() {
+		if !h.iconsMu.TryLock() {
+			return
+		}
+		defer h.iconsMu.Unlock()
+		_ = h.refreshIcons(context.Background())
+	}()
 	return h, nil
 }
 
