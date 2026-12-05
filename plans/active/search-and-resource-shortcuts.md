@@ -122,11 +122,11 @@ Stop generating and indexing Dashwise-internal routes/actions as `dashwise.short
 ## Progress
 
 - [x] Draft specification completed (`2026-12-05`)
-- [ ] Implementation approved
-- [ ] Slice 1: Mapping Benchmark & `shortcut` State Persistence
-- [ ] Slice 2: News Feeds Search & Resource Search Cleanup
-- [ ] Slice 3: Static Internal Registry & Hybrid Local Cache
-- [ ] Slice 4: Verification & Docs
+- [x] Implementation approved (`2026-12-05`)
+- [x] Slice 1: Mapping Benchmark & `shortcut` State Persistence
+- [x] Slice 2: News Feeds Search & Resource Search Cleanup
+- [x] Slice 3: Static Internal Registry & Hybrid Local Cache
+- [x] Slice 4: Verification & Docs
 
 ## Delivery
 

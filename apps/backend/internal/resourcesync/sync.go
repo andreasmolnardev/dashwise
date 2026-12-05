@@ -102,7 +102,35 @@ func SyncNewsOwner(ctx context.Context, owner string, newsStore *news.Store, res
 			break
 		}
 	}
-	return reconcile(ctx, owner, resourceStore, "news.article", "news", wanted)
+	if err := reconcile(ctx, owner, resourceStore, "news.article", "news", wanted); err != nil {
+		return err
+	}
+	subs, err := newsStore.ListSubscriptions(ctx, owner)
+	if err != nil {
+		return fmt.Errorf("list News subscriptions for resource sync: %w", err)
+	}
+	wantedFeeds := map[string]bool{}
+	for _, sub := range subs {
+		title := strings.TrimSpace(sub.Title)
+		if title == "" {
+			title = sub.URL
+		}
+		data := map[string]any{
+			"title":   title,
+			"url":     "/apps/news?feedId=" + sub.ID,
+			"feedUrl": sub.URL,
+			"icon":    sub.Icon,
+		}
+		if _, err := resourceStore.Upsert(ctx, resources.Resource{
+			Type: "news.feed", Provider: provider, ProviderInstanceID: "news",
+			ProviderResourceID: sub.ID, OwnerID: owner, Data: data,
+			Capabilities: []string{"list", "detail", "search", "launch"}, State: "current",
+		}); err != nil {
+			return fmt.Errorf("materialize News feed %q: %w", sub.ID, err)
+		}
+		wantedFeeds[sub.ID] = true
+	}
+	return reconcile(ctx, owner, resourceStore, "news.feed", "news", wantedFeeds)
 }
 
 func syncLinks(ctx context.Context, owner string, source *links.Store, target *resources.Store) error {

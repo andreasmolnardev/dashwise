@@ -24,6 +24,16 @@ type FieldDefinition struct {
 	Searchable bool   `json:"searchable,omitempty"`
 }
 
+// ShortcutMapping declares how a resource type's fields map to a launcher
+// shortcut projection when a resource opts in via resource_shortcuts.
+type ShortcutMapping struct {
+	TitleField    string `json:"titleField,omitempty"`
+	SubtitleField string `json:"subtitleField,omitempty"`
+	IconField     string `json:"iconField,omitempty"`
+	URLField      string `json:"urlField,omitempty"`
+	DefaultAction string `json:"defaultAction,omitempty"`
+}
+
 // Definition is the versioned contract for resources of one type.
 type Definition struct {
 	Type         string            `json:"type"`
@@ -32,6 +42,7 @@ type Definition struct {
 	Description  string            `json:"description,omitempty"`
 	Fields       []FieldDefinition `json:"fields,omitempty"`
 	Capabilities []string          `json:"capabilities,omitempty"`
+	Shortcut     *ShortcutMapping  `json:"shortcut,omitempty"`
 }
 
 func (d Definition) Validate() error {

@@ -2185,6 +2185,310 @@ paths:
       responses:
         "200":
           $ref: "#/components/responses/JsonOk"
+  /resource-collections:
+    get:
+      tags: [resources]
+      summary: List owner-scoped resource collections
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: type, in: query, schema: { type: string } }
+        - { name: parentId, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Matching resource collections
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ResourceCollection"
+        "401":
+          $ref: "#/components/responses/JsonUnauthorized"
+    post:
+      tags: [resources]
+      summary: Create an owner-scoped resource collection
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                type: { type: string }
+                parentId: { type: string }
+                name: { type: string }
+                icon: { type: string }
+                description: { type: string }
+                metadata: { type: object, additionalProperties: true }
+                position: { type: integer }
+      responses:
+        "201":
+          description: Created resource collection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceCollection"
+        "400":
+          $ref: "#/components/responses/JsonBadRequest"
+        "401":
+          $ref: "#/components/responses/JsonUnauthorized"
+  /resource-collections/{id}:
+    get:
+      tags: [resources]
+      summary: Get an owner-scoped resource collection
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Resource collection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceCollection"
+        "404":
+          $ref: "#/components/responses/JsonNotFound"
+    patch:
+      tags: [resources]
+      summary: Update an owner-scoped resource collection
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type: { type: string }
+                parentId: { type: string }
+                name: { type: string }
+                icon: { type: string }
+                description: { type: string }
+                metadata: { type: object, additionalProperties: true }
+                position: { type: integer }
+      responses:
+        "200":
+          description: Updated resource collection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceCollection"
+        "400":
+          $ref: "#/components/responses/JsonBadRequest"
+        "404":
+          $ref: "#/components/responses/JsonNotFound"
+    delete:
+      tags: [resources]
+      summary: Delete an owner-scoped resource collection
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          $ref: "#/components/responses/JsonNotFound"
+  /resource-collections/{id}/items:
+    get:
+      tags: [resources]
+      summary: List ordered resource items in a collection
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Collection items
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ResourceCollectionItem"
+        "404":
+          $ref: "#/components/responses/JsonNotFound"
+    put:
+      tags: [resources]
+      summary: Replace ordered resource items in a collection
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resourceIds]
+              properties:
+                resourceIds:
+                  type: array
+                  items: { type: string }
+      responses:
+        "200":
+          description: Updated collection items
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ResourceCollectionItem"
+        "404":
+          $ref: "#/components/responses/JsonNotFound"
+    post:
+      tags: [resources]
+      summary: Add a resource to a collection
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resourceId]
+              properties:
+                resourceId: { type: string }
+                position: { type: integer }
+      responses:
+        "200":
+          description: Added collection item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceCollectionItem"
+        "404":
+          $ref: "#/components/responses/JsonNotFound"
+  /resource-collections/{id}/items/{resourceId}:
+    delete:
+      tags: [resources]
+      summary: Remove a resource from a collection
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: resourceId, in: path, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: Removed
+        "404":
+          $ref: "#/components/responses/JsonNotFound"
+  /resource-shortcuts:
+    get:
+      tags: [resources]
+      summary: List shortcut-enabled resources projected via declarative Resource Definition mappings
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Projected resource shortcuts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ResourceShortcutProjection"
+        "401":
+          $ref: "#/components/responses/JsonUnauthorized"
+  /resources/{id}/shortcut:
+    get:
+      tags: [resources]
+      summary: Get user-owned shortcut overlay state for a resource
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Resource shortcut state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceShortcutState"
+        "404":
+          $ref: "#/components/responses/JsonNotFound"
+    patch:
+      tags: [resources]
+      summary: Update user-owned shortcut overlay state for a resource
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled: { type: boolean }
+                pinned: { type: boolean }
+      responses:
+        "200":
+          description: Updated resource shortcut state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceShortcutState"
+        "404":
+          $ref: "#/components/responses/JsonNotFound"
+  /resources/{id}/shortcut/usage:
+    post:
+      tags: [resources]
+      summary: Record usage for a resource shortcut
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [timestamp]
+              properties:
+                timestamp: { type: string, format: date-time }
+      responses:
+        "200":
+          description: Usage recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success: { type: boolean }
+        "404":
+          $ref: "#/components/responses/JsonNotFound"
   /resource-types:
     get:
       tags: [resources]
@@ -2217,6 +2521,8 @@ paths:
         - { name: type, in: query, schema: { type: array, items: { type: string } }, style: form, explode: true }
         - { name: provider, in: query, schema: { type: string } }
         - { name: providerInstanceId, in: query, schema: { type: string } }
+        - { name: collectionId, in: query, schema: { type: string } }
+        - { name: includeDescendants, in: query, schema: { type: boolean } }
         - { name: capability, in: query, schema: { type: array, items: { type: string } }, style: form, explode: true }
         - { name: filters, in: query, description: JSON-encoded array of ResourceFilter values, schema: { type: string } }
         - { name: search, in: query, schema: { type: string, maxLength: 256 } }
@@ -3076,6 +3382,57 @@ components:
         total: { type: integer, minimum: 0 }
         limit: { type: integer, minimum: 0 }
         offset: { type: integer, minimum: 0 }
+    ResourceCollection:
+      type: object
+      required: [id, type, name, position, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        ownerId: { type: string }
+        type: { type: string }
+        parentId: { type: string }
+        name: { type: string }
+        icon: { type: string }
+        description: { type: string }
+        metadata: { type: object, additionalProperties: true }
+        position: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ResourceCollectionItem:
+      type: object
+      required: [collectionId, resourceId, position, addedAt]
+      properties:
+        collectionId: { type: string }
+        resourceId: { type: string }
+        position: { type: integer }
+        addedAt: { type: string, format: date-time }
+    ResourceShortcutState:
+      type: object
+      required: [resourceId, enabled, pinned]
+      properties:
+        resourceId: { type: string }
+        enabled: { type: boolean }
+        pinned: { type: boolean }
+        usageStats:
+          type: array
+          items: { type: object, additionalProperties: true }
+        updatedAt: { type: string, format: date-time }
+    ResourceShortcutProjection:
+      type: object
+      required: [resourceId, resourceType, title, pinned, usageCount]
+      properties:
+        resourceId: { type: string }
+        resourceType: { type: string }
+        provider: { type: string }
+        providerInstanceId: { type: string }
+        providerResourceId: { type: string }
+        title: { type: string }
+        subtitle: { type: string }
+        icon: { type: string }
+        url: { type: string }
+        action: { type: string }
+        pinned: { type: boolean }
+        usageCount: { type: integer }
+        updatedAt: { type: string, format: date-time }
     ResourceType:
       type: object
       required: [type, version, title, fields, capabilities]

@@ -119,6 +119,78 @@ func (s *Store) Initialize(ctx context.Context) error {
 			_, err := tx.ExecContext(ctx, `DROP TABLE IF EXISTS resource_search`)
 			return err
 		},
+	}, {
+		ID: "0021_resource_collections", Name: "resource collections and ordered membership",
+		Up: func(ctx context.Context, tx *sql.Tx) error {
+			for _, statement := range []string{
+				`CREATE TABLE resource_collections (
+					id TEXT PRIMARY KEY,
+					owner_id TEXT NOT NULL,
+					type TEXT NOT NULL,
+					parent_id TEXT NULL REFERENCES resource_collections(id) ON DELETE SET NULL,
+					name TEXT NOT NULL,
+					icon TEXT NOT NULL DEFAULT '',
+					description TEXT NOT NULL DEFAULT '',
+					metadata_json TEXT NOT NULL DEFAULT '{}',
+					position INTEGER NOT NULL DEFAULT 0,
+					created_at TEXT NOT NULL,
+					updated_at TEXT NOT NULL
+				)`,
+				`CREATE INDEX resource_collections_by_owner_type ON resource_collections(owner_id, type, position)`,
+				`CREATE INDEX resource_collections_by_owner_parent ON resource_collections(owner_id, parent_id, position)`,
+				`CREATE TABLE resource_collection_items (
+					collection_id TEXT NOT NULL REFERENCES resource_collections(id) ON DELETE CASCADE,
+					resource_id TEXT NOT NULL REFERENCES resources(id) ON DELETE CASCADE,
+					owner_id TEXT NOT NULL,
+					position INTEGER NOT NULL DEFAULT 0,
+					added_at TEXT NOT NULL,
+					PRIMARY KEY (collection_id, resource_id)
+				)`,
+				`CREATE INDEX resource_collection_items_by_collection ON resource_collection_items(owner_id, collection_id, position)`,
+				`CREATE INDEX resource_collection_items_by_resource ON resource_collection_items(owner_id, resource_id)`,
+			} {
+				if _, err := tx.ExecContext(ctx, statement); err != nil {
+					return err
+				}
+			}
+			return nil
+		},
+		Down: func(ctx context.Context, tx *sql.Tx) error {
+			for _, statement := range []string{
+				`DROP TABLE IF EXISTS resource_collection_items`,
+				`DROP TABLE IF EXISTS resource_collections`,
+			} {
+				if _, err := tx.ExecContext(ctx, statement); err != nil {
+					return err
+				}
+			}
+			return nil
+		},
+	}, {
+		ID: "0022_resource_shortcuts", Name: "owner-scoped resource shortcut overlay",
+		Up: func(ctx context.Context, tx *sql.Tx) error {
+			for _, statement := range []string{
+				`CREATE TABLE resource_shortcuts (
+					owner_id TEXT NOT NULL,
+					resource_id TEXT NOT NULL REFERENCES resources(id) ON DELETE CASCADE,
+					enabled INTEGER NOT NULL DEFAULT 0,
+					pinned INTEGER NOT NULL DEFAULT 0,
+					usage_stats_json TEXT NOT NULL DEFAULT '[]',
+					updated_at TEXT NOT NULL,
+					PRIMARY KEY (owner_id, resource_id)
+				)`,
+				`CREATE INDEX resource_shortcuts_enabled ON resource_shortcuts(owner_id, enabled, pinned)`,
+			} {
+				if _, err := tx.ExecContext(ctx, statement); err != nil {
+					return err
+				}
+			}
+			return nil
+		},
+		Down: func(ctx context.Context, tx *sql.Tx) error {
+			_, err := tx.ExecContext(ctx, `DROP TABLE IF EXISTS resource_shortcuts`)
+			return err
+		},
 	}})
 }
 

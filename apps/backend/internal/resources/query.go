@@ -26,17 +26,19 @@ type SortField struct {
 
 // Query supports owner-scoped resource selection with bounded pagination.
 type Query struct {
-	OwnerID      string      `json:"ownerId"`
-	Types        []string    `json:"types,omitempty"`
-	Provider     string      `json:"provider,omitempty"`
-	InstanceID   string      `json:"providerInstanceId,omitempty"`
-	Capabilities []string    `json:"capabilities,omitempty"`
-	Filters      []Filter    `json:"filters,omitempty"`
-	Search       string      `json:"search,omitempty"`
-	Sort         []SortField `json:"sort,omitempty"`
-	OrderBy      string      `json:"orderBy,omitempty"`
-	Limit        int         `json:"limit,omitempty"`
-	Offset       int         `json:"offset,omitempty"`
+	OwnerID            string      `json:"ownerId"`
+	Types              []string    `json:"types,omitempty"`
+	Provider           string      `json:"provider,omitempty"`
+	InstanceID         string      `json:"providerInstanceId,omitempty"`
+	CollectionID       string      `json:"collectionId,omitempty"`
+	IncludeDescendants bool        `json:"includeDescendants,omitempty"`
+	Capabilities       []string    `json:"capabilities,omitempty"`
+	Filters            []Filter    `json:"filters,omitempty"`
+	Search             string      `json:"search,omitempty"`
+	Sort               []SortField `json:"sort,omitempty"`
+	OrderBy            string      `json:"orderBy,omitempty"`
+	Limit              int         `json:"limit,omitempty"`
+	Offset             int         `json:"offset,omitempty"`
 }
 
 type Page struct {
@@ -68,6 +70,26 @@ func (s *Store) compileQuery(ctx context.Context, query Query) (string, []any, e
 	if query.InstanceID != "" {
 		conditions = append(conditions, "provider_instance_id = ?")
 		args = append(args, query.InstanceID)
+	}
+	if strings.TrimSpace(query.CollectionID) != "" {
+		if query.IncludeDescendants {
+			conditions = append(conditions, `EXISTS (
+				WITH RECURSIVE descendants(id) AS (
+					SELECT id FROM resource_collections WHERE id = ? AND owner_id = ?
+					UNION ALL
+					SELECT rc.id FROM resource_collections rc JOIN descendants d ON rc.parent_id = d.id WHERE rc.owner_id = ?
+				)
+				SELECT 1 FROM resource_collection_items rci
+				WHERE rci.resource_id = resources.id AND rci.owner_id = ? AND rci.collection_id IN (SELECT id FROM descendants)
+			)`)
+			args = append(args, strings.TrimSpace(query.CollectionID), query.OwnerID, query.OwnerID, query.OwnerID)
+		} else {
+			conditions = append(conditions, `EXISTS (
+				SELECT 1 FROM resource_collection_items rci
+				WHERE rci.resource_id = resources.id AND rci.owner_id = ? AND rci.collection_id = ?
+			)`)
+			args = append(args, query.OwnerID, strings.TrimSpace(query.CollectionID))
+		}
 	}
 	for _, resourceType := range query.Types {
 		if _, err := s.registry.Get(ctx, resourceType); err != nil {

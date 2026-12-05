@@ -112,10 +112,10 @@ Dashwise currently models groupings separately per domain (**Link Groups** / **F
 ## Progress
 
 - [x] Draft specification completed (`2026-12-05`)
-- [ ] Implementation approved
-- [ ] Slice 1: Schema Migration & Collection Store
-- [ ] Slice 2: REST API & OpenAPI Generation
-- [ ] Slice 3: Verification & Docs
+- [x] Implementation approved (`2026-12-05`)
+- [x] Slice 1: Schema Migration & Collection Store
+- [x] Slice 2: REST API & OpenAPI Generation
+- [x] Slice 3: Verification & Docs
 
 ## Delivery
 

@@ -4160,6 +4160,478 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/resource-collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List owner-scoped resource collections */
+        get: {
+            parameters: {
+                query?: {
+                    type?: string;
+                    parentId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Matching resource collections */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["ResourceCollection"][];
+                        };
+                    };
+                };
+                401: components["responses"]["JsonUnauthorized"];
+            };
+        };
+        put?: never;
+        /** Create an owner-scoped resource collection */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        type?: string;
+                        parentId?: string;
+                        name: string;
+                        icon?: string;
+                        description?: string;
+                        metadata?: {
+                            [key: string]: unknown;
+                        };
+                        position?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Created resource collection */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResourceCollection"];
+                    };
+                };
+                400: components["responses"]["JsonBadRequest"];
+                401: components["responses"]["JsonUnauthorized"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/resource-collections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get an owner-scoped resource collection */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Resource collection */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResourceCollection"];
+                    };
+                };
+                404: components["responses"]["JsonNotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete an owner-scoped resource collection */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["JsonNotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Update an owner-scoped resource collection */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        type?: string;
+                        parentId?: string;
+                        name?: string;
+                        icon?: string;
+                        description?: string;
+                        metadata?: {
+                            [key: string]: unknown;
+                        };
+                        position?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Updated resource collection */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResourceCollection"];
+                    };
+                };
+                400: components["responses"]["JsonBadRequest"];
+                404: components["responses"]["JsonNotFound"];
+            };
+        };
+        trace?: never;
+    };
+    "/resource-collections/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List ordered resource items in a collection */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Collection items */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["ResourceCollectionItem"][];
+                        };
+                    };
+                };
+                404: components["responses"]["JsonNotFound"];
+            };
+        };
+        /** Replace ordered resource items in a collection */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        resourceIds: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Updated collection items */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["ResourceCollectionItem"][];
+                        };
+                    };
+                };
+                404: components["responses"]["JsonNotFound"];
+            };
+        };
+        /** Add a resource to a collection */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        resourceId: string;
+                        position?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Added collection item */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResourceCollectionItem"];
+                    };
+                };
+                404: components["responses"]["JsonNotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/resource-collections/{id}/items/{resourceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a resource from a collection */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    resourceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["JsonNotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/resource-shortcuts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List shortcut-enabled resources projected via declarative Resource Definition mappings */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Projected resource shortcuts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["ResourceShortcutProjection"][];
+                        };
+                    };
+                };
+                401: components["responses"]["JsonUnauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/resources/{id}/shortcut": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get user-owned shortcut overlay state for a resource */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Resource shortcut state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResourceShortcutState"];
+                    };
+                };
+                404: components["responses"]["JsonNotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update user-owned shortcut overlay state for a resource */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        enabled?: boolean;
+                        pinned?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Updated resource shortcut state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResourceShortcutState"];
+                    };
+                };
+                404: components["responses"]["JsonNotFound"];
+            };
+        };
+        trace?: never;
+    };
+    "/resources/{id}/shortcut/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record usage for a resource shortcut */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        timestamp: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Usage recorded */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            success: boolean;
+                        };
+                    };
+                };
+                404: components["responses"]["JsonNotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/resource-types": {
         parameters: {
             query?: never;
@@ -4216,6 +4688,8 @@ export interface paths {
                     type?: string[];
                     provider?: string;
                     providerInstanceId?: string;
+                    collectionId?: string;
+                    includeDescendants?: boolean;
                     capability?: string[];
                     /** @description JSON-encoded array of ResourceFilter values */
                     filters?: string;
@@ -5616,6 +6090,56 @@ export interface components {
             total: number;
             limit: number;
             offset: number;
+        };
+        ResourceCollection: {
+            id: string;
+            ownerId?: string;
+            type: string;
+            parentId?: string;
+            name: string;
+            icon?: string;
+            description?: string;
+            metadata?: {
+                [key: string]: unknown;
+            };
+            position: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ResourceCollectionItem: {
+            collectionId: string;
+            resourceId: string;
+            position: number;
+            /** Format: date-time */
+            addedAt: string;
+        };
+        ResourceShortcutState: {
+            resourceId: string;
+            enabled: boolean;
+            pinned: boolean;
+            usageStats?: {
+                [key: string]: unknown;
+            }[];
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        ResourceShortcutProjection: {
+            resourceId: string;
+            resourceType: string;
+            provider?: string;
+            providerInstanceId?: string;
+            providerResourceId?: string;
+            title: string;
+            subtitle?: string;
+            icon?: string;
+            url?: string;
+            action?: string;
+            pinned: boolean;
+            usageCount: number;
+            /** Format: date-time */
+            updatedAt?: string;
         };
         ResourceType: {
             type: string;

@@ -5,6 +5,7 @@ Canonical domain terminology for Dashwise. Use these terms consistently across d
 ## Core Data & Organization
 
 - **Resource**: A typed, owner-scoped data record in Dashwise's common data layer—synchronized from built-in domains (Links, News, Monitoring, Calendar) or **Integrations**—with searchable and filterable fields.
+- **Resource Collection**: A typed, owner-scoped grouping of **Resources** (such as a Link Group, Folder, Shortcut App, or custom group) supporting parent/child hierarchy and ordered many-to-many membership across any resource types.
 - **View**: A data visualization combining a **Resource** query with a component that renders the resulting data (displayed inside a **Widget** or on a dedicated screen).
 - **Page**: A user-configured dashboard surface (such as `home` or `lab`) containing a layout of **Widgets** and page-specific preferences. Users can have multiple Pages.
 

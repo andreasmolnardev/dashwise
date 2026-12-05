@@ -75,6 +75,55 @@ export type ResourcePage = {
     offset: number;
 };
 
+export type ResourceCollection = {
+    id: string;
+    ownerId?: string;
+    type: string;
+    parentId?: string;
+    name: string;
+    icon?: string;
+    description?: string;
+    metadata?: {
+        [key: string]: unknown;
+    };
+    position: number;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type ResourceCollectionItem = {
+    collectionId: string;
+    resourceId: string;
+    position: number;
+    addedAt: string;
+};
+
+export type ResourceShortcutState = {
+    resourceId: string;
+    enabled: boolean;
+    pinned: boolean;
+    usageStats?: Array<{
+        [key: string]: unknown;
+    }>;
+    updatedAt?: string;
+};
+
+export type ResourceShortcutProjection = {
+    resourceId: string;
+    resourceType: string;
+    provider?: string;
+    providerInstanceId?: string;
+    providerResourceId?: string;
+    title: string;
+    subtitle?: string;
+    icon?: string;
+    url?: string;
+    action?: string;
+    pinned: boolean;
+    usageCount: number;
+    updatedAt?: string;
+};
+
 export type ResourceType = {
     type: string;
     version: number;
@@ -3579,6 +3628,403 @@ export type PostShortcutsUsageStatsResponses = {
 
 export type PostShortcutsUsageStatsResponse = PostShortcutsUsageStatsResponses[keyof PostShortcutsUsageStatsResponses];
 
+export type GetResourceCollectionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        type?: string;
+        parentId?: string;
+    };
+    url: '/resource-collections';
+};
+
+export type GetResourceCollectionsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+};
+
+export type GetResourceCollectionsError = GetResourceCollectionsErrors[keyof GetResourceCollectionsErrors];
+
+export type GetResourceCollectionsResponses = {
+    /**
+     * Matching resource collections
+     */
+    200: {
+        items: Array<ResourceCollection>;
+    };
+};
+
+export type GetResourceCollectionsResponse = GetResourceCollectionsResponses[keyof GetResourceCollectionsResponses];
+
+export type PostResourceCollectionsData = {
+    body: {
+        type?: string;
+        parentId?: string;
+        name: string;
+        icon?: string;
+        description?: string;
+        metadata?: {
+            [key: string]: unknown;
+        };
+        position?: number;
+    };
+    path?: never;
+    query?: never;
+    url: '/resource-collections';
+};
+
+export type PostResourceCollectionsErrors = {
+    /**
+     * Bad Request
+     */
+    400: Error;
+    /**
+     * Unauthorized
+     */
+    401: Error;
+};
+
+export type PostResourceCollectionsError = PostResourceCollectionsErrors[keyof PostResourceCollectionsErrors];
+
+export type PostResourceCollectionsResponses = {
+    /**
+     * Created resource collection
+     */
+    201: ResourceCollection;
+};
+
+export type PostResourceCollectionsResponse = PostResourceCollectionsResponses[keyof PostResourceCollectionsResponses];
+
+export type DeleteResourceCollectionsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/resource-collections/{id}';
+};
+
+export type DeleteResourceCollectionsByIdErrors = {
+    /**
+     * Not Found
+     */
+    404: Error;
+};
+
+export type DeleteResourceCollectionsByIdError = DeleteResourceCollectionsByIdErrors[keyof DeleteResourceCollectionsByIdErrors];
+
+export type DeleteResourceCollectionsByIdResponses = {
+    /**
+     * Deleted
+     */
+    204: void;
+};
+
+export type DeleteResourceCollectionsByIdResponse = DeleteResourceCollectionsByIdResponses[keyof DeleteResourceCollectionsByIdResponses];
+
+export type GetResourceCollectionsByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/resource-collections/{id}';
+};
+
+export type GetResourceCollectionsByIdErrors = {
+    /**
+     * Not Found
+     */
+    404: Error;
+};
+
+export type GetResourceCollectionsByIdError = GetResourceCollectionsByIdErrors[keyof GetResourceCollectionsByIdErrors];
+
+export type GetResourceCollectionsByIdResponses = {
+    /**
+     * Resource collection
+     */
+    200: ResourceCollection;
+};
+
+export type GetResourceCollectionsByIdResponse = GetResourceCollectionsByIdResponses[keyof GetResourceCollectionsByIdResponses];
+
+export type PatchResourceCollectionsByIdData = {
+    body: {
+        type?: string;
+        parentId?: string;
+        name?: string;
+        icon?: string;
+        description?: string;
+        metadata?: {
+            [key: string]: unknown;
+        };
+        position?: number;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/resource-collections/{id}';
+};
+
+export type PatchResourceCollectionsByIdErrors = {
+    /**
+     * Bad Request
+     */
+    400: Error;
+    /**
+     * Not Found
+     */
+    404: Error;
+};
+
+export type PatchResourceCollectionsByIdError = PatchResourceCollectionsByIdErrors[keyof PatchResourceCollectionsByIdErrors];
+
+export type PatchResourceCollectionsByIdResponses = {
+    /**
+     * Updated resource collection
+     */
+    200: ResourceCollection;
+};
+
+export type PatchResourceCollectionsByIdResponse = PatchResourceCollectionsByIdResponses[keyof PatchResourceCollectionsByIdResponses];
+
+export type GetResourceCollectionsByIdItemsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/resource-collections/{id}/items';
+};
+
+export type GetResourceCollectionsByIdItemsErrors = {
+    /**
+     * Not Found
+     */
+    404: Error;
+};
+
+export type GetResourceCollectionsByIdItemsError = GetResourceCollectionsByIdItemsErrors[keyof GetResourceCollectionsByIdItemsErrors];
+
+export type GetResourceCollectionsByIdItemsResponses = {
+    /**
+     * Collection items
+     */
+    200: {
+        items: Array<ResourceCollectionItem>;
+    };
+};
+
+export type GetResourceCollectionsByIdItemsResponse = GetResourceCollectionsByIdItemsResponses[keyof GetResourceCollectionsByIdItemsResponses];
+
+export type PostResourceCollectionsByIdItemsData = {
+    body: {
+        resourceId: string;
+        position?: number;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/resource-collections/{id}/items';
+};
+
+export type PostResourceCollectionsByIdItemsErrors = {
+    /**
+     * Not Found
+     */
+    404: Error;
+};
+
+export type PostResourceCollectionsByIdItemsError = PostResourceCollectionsByIdItemsErrors[keyof PostResourceCollectionsByIdItemsErrors];
+
+export type PostResourceCollectionsByIdItemsResponses = {
+    /**
+     * Added collection item
+     */
+    200: ResourceCollectionItem;
+};
+
+export type PostResourceCollectionsByIdItemsResponse = PostResourceCollectionsByIdItemsResponses[keyof PostResourceCollectionsByIdItemsResponses];
+
+export type PutResourceCollectionsByIdItemsData = {
+    body: {
+        resourceIds: Array<string>;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/resource-collections/{id}/items';
+};
+
+export type PutResourceCollectionsByIdItemsErrors = {
+    /**
+     * Not Found
+     */
+    404: Error;
+};
+
+export type PutResourceCollectionsByIdItemsError = PutResourceCollectionsByIdItemsErrors[keyof PutResourceCollectionsByIdItemsErrors];
+
+export type PutResourceCollectionsByIdItemsResponses = {
+    /**
+     * Updated collection items
+     */
+    200: {
+        items: Array<ResourceCollectionItem>;
+    };
+};
+
+export type PutResourceCollectionsByIdItemsResponse = PutResourceCollectionsByIdItemsResponses[keyof PutResourceCollectionsByIdItemsResponses];
+
+export type DeleteResourceCollectionsByIdItemsByResourceIdData = {
+    body?: never;
+    path: {
+        id: string;
+        resourceId: string;
+    };
+    query?: never;
+    url: '/resource-collections/{id}/items/{resourceId}';
+};
+
+export type DeleteResourceCollectionsByIdItemsByResourceIdErrors = {
+    /**
+     * Not Found
+     */
+    404: Error;
+};
+
+export type DeleteResourceCollectionsByIdItemsByResourceIdError = DeleteResourceCollectionsByIdItemsByResourceIdErrors[keyof DeleteResourceCollectionsByIdItemsByResourceIdErrors];
+
+export type DeleteResourceCollectionsByIdItemsByResourceIdResponses = {
+    /**
+     * Removed
+     */
+    204: void;
+};
+
+export type DeleteResourceCollectionsByIdItemsByResourceIdResponse = DeleteResourceCollectionsByIdItemsByResourceIdResponses[keyof DeleteResourceCollectionsByIdItemsByResourceIdResponses];
+
+export type GetResourceShortcutsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/resource-shortcuts';
+};
+
+export type GetResourceShortcutsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+};
+
+export type GetResourceShortcutsError = GetResourceShortcutsErrors[keyof GetResourceShortcutsErrors];
+
+export type GetResourceShortcutsResponses = {
+    /**
+     * Projected resource shortcuts
+     */
+    200: {
+        items: Array<ResourceShortcutProjection>;
+    };
+};
+
+export type GetResourceShortcutsResponse = GetResourceShortcutsResponses[keyof GetResourceShortcutsResponses];
+
+export type GetResourcesByIdShortcutData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/resources/{id}/shortcut';
+};
+
+export type GetResourcesByIdShortcutErrors = {
+    /**
+     * Not Found
+     */
+    404: Error;
+};
+
+export type GetResourcesByIdShortcutError = GetResourcesByIdShortcutErrors[keyof GetResourcesByIdShortcutErrors];
+
+export type GetResourcesByIdShortcutResponses = {
+    /**
+     * Resource shortcut state
+     */
+    200: ResourceShortcutState;
+};
+
+export type GetResourcesByIdShortcutResponse = GetResourcesByIdShortcutResponses[keyof GetResourcesByIdShortcutResponses];
+
+export type PatchResourcesByIdShortcutData = {
+    body: {
+        enabled?: boolean;
+        pinned?: boolean;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/resources/{id}/shortcut';
+};
+
+export type PatchResourcesByIdShortcutErrors = {
+    /**
+     * Not Found
+     */
+    404: Error;
+};
+
+export type PatchResourcesByIdShortcutError = PatchResourcesByIdShortcutErrors[keyof PatchResourcesByIdShortcutErrors];
+
+export type PatchResourcesByIdShortcutResponses = {
+    /**
+     * Updated resource shortcut state
+     */
+    200: ResourceShortcutState;
+};
+
+export type PatchResourcesByIdShortcutResponse = PatchResourcesByIdShortcutResponses[keyof PatchResourcesByIdShortcutResponses];
+
+export type PostResourcesByIdShortcutUsageData = {
+    body: {
+        timestamp: string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/resources/{id}/shortcut/usage';
+};
+
+export type PostResourcesByIdShortcutUsageErrors = {
+    /**
+     * Not Found
+     */
+    404: Error;
+};
+
+export type PostResourcesByIdShortcutUsageError = PostResourcesByIdShortcutUsageErrors[keyof PostResourcesByIdShortcutUsageErrors];
+
+export type PostResourcesByIdShortcutUsageResponses = {
+    /**
+     * Usage recorded
+     */
+    200: {
+        success: boolean;
+    };
+};
+
+export type PostResourcesByIdShortcutUsageResponse = PostResourcesByIdShortcutUsageResponses[keyof PostResourcesByIdShortcutUsageResponses];
+
 export type GetResourceTypesData = {
     body?: never;
     path?: never;
@@ -3613,6 +4059,8 @@ export type GetResourcesData = {
         type?: Array<string>;
         provider?: string;
         providerInstanceId?: string;
+        collectionId?: string;
+        includeDescendants?: boolean;
         capability?: Array<string>;
         /**
          * JSON-encoded array of ResourceFilter values

@@ -51,6 +51,8 @@ func NewWithAuthorization(store *resources.Store, registry *resources.Registry, 
 	h.mux.HandleFunc("POST /api/v1/resources", h.upsertResource)
 	h.mux.HandleFunc("GET /api/v1/resources/{id}", h.getResource)
 	h.mux.HandleFunc("DELETE /api/v1/resources/{id}", h.deleteResource)
+	h.registerCollectionRoutes()
+	h.registerShortcutRoutes()
 	return h.mux, nil
 }
 
@@ -209,7 +211,10 @@ func (h *Handler) requireScope(w http.ResponseWriter, r *http.Request, scope str
 func parseQuery(values url.Values) (resources.Query, error) {
 	query := resources.Query{
 		Types: values["type"], Provider: values.Get("provider"),
-		InstanceID: values.Get("providerInstanceId"), Capabilities: values["capability"],
+		InstanceID: values.Get("providerInstanceId"),
+		CollectionID: values.Get("collectionId"),
+		IncludeDescendants: values.Get("includeDescendants") == "true" || values.Get("includeDescendants") == "1",
+		Capabilities: values["capability"],
 		Search: values.Get("search"), OrderBy: values.Get("orderBy"),
 		Limit: 50, Offset: 0,
 	}

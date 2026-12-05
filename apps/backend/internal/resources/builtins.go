@@ -22,6 +22,13 @@ func BuiltinDefinitions() []Definition {
 				{Name: "updatedAt", Type: "datetime", Filterable: true},
 			},
 			Capabilities: []string{"list", "detail", "search", "launch", "actions"},
+			Shortcut: &ShortcutMapping{
+				TitleField:    "title",
+				SubtitleField: "description",
+				IconField:     "icon",
+				URLField:      "url",
+				DefaultAction: "launch",
+			},
 		},
 		{
 			Type: "dashwise.shortcut", Version: 1, Title: "Shortcut",
@@ -32,6 +39,30 @@ func BuiltinDefinitions() []Definition {
 				{Name: "createdAt", Type: "datetime", Filterable: true},
 			},
 			Capabilities: []string{"list", "detail", "search", "launch", "actions"},
+			Shortcut: &ShortcutMapping{
+				TitleField:    "title",
+				SubtitleField: "description",
+				IconField:     "icon",
+				URLField:      "url",
+				DefaultAction: "launch",
+			},
+		},
+		{
+			Type: "news.feed", Version: 1, Title: "News feed",
+			Fields: []FieldDefinition{
+				{Name: "title", Type: "string", Filterable: true, Searchable: true},
+				{Name: "url", Type: "url", Searchable: true},
+				{Name: "feedUrl", Type: "url", Searchable: true},
+				{Name: "icon", Type: "string"},
+			},
+			Capabilities: []string{"list", "detail", "search", "launch"},
+			Shortcut: &ShortcutMapping{
+				TitleField:    "title",
+				SubtitleField: "feedUrl",
+				IconField:     "icon",
+				URLField:      "url",
+				DefaultAction: "launch",
+			},
 		},
 		{
 			Type: "news.article", Version: 1, Title: "News article",
@@ -56,6 +87,12 @@ func BuiltinDefinitions() []Definition {
 				{Name: "lastConnectedAt", Type: "datetime", Filterable: true},
 			},
 			Capabilities: []string{"list", "detail", "monitoring", "history"},
+			Shortcut: &ShortcutMapping{
+				TitleField:    "name",
+				SubtitleField: "hostname",
+				IconField:     "icon",
+				DefaultAction: "open",
+			},
 		},
 		{
 			Type: "monitoring.service", Version: 1, Title: "Monitored service",
@@ -67,6 +104,13 @@ func BuiltinDefinitions() []Definition {
 				{Name: "checkedAt", Type: "datetime", Filterable: true},
 			},
 			Capabilities: []string{"list", "detail", "monitoring", "history"},
+			Shortcut: &ShortcutMapping{
+				TitleField:    "name",
+				SubtitleField: "status",
+				IconField:     "icon",
+				URLField:      "url",
+				DefaultAction: "launch",
+			},
 		},
 		{
 			Type: "calendar.event", Version: 1, Title: "Calendar event",

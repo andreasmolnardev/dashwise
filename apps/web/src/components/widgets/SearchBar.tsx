@@ -6,6 +6,9 @@ import { useActivity } from "@/context/ActivityContext";
 import { useResourceView } from "@/hooks/useResourceView";
 import type { ViewResourceQuery } from "@/lib/viewsApi";
 import { getSdkShortcutResourceIdentities } from "@/lib/sdkShortcutResources";
+import { DASHWISE_INTERNAL_COMMANDS } from "@/lib/internalCommands";
+import { listResourceShortcuts } from "@/lib/resourceSearch";
+import { useApiQuery } from "@/hooks/useApiQuery";
 
 const CommandBar = lazy(() => import('./CommandBar'));
 
@@ -91,24 +94,53 @@ function CommandBarHost() {
     offset: 0,
   }), []);
   const shortcutsQuery = useResourceView(shortcutsViewQuery, open);
+  const resourceShortcutsQuery = useApiQuery(
+    ["resource-shortcuts", token],
+    listResourceShortcuts,
+    { enabled: open },
+  );
   const refetchShortcuts = shortcutsQuery.refetch;
-  const shortcuts = useMemo<Shortcut[]>(() => (shortcutsQuery.data?.items ?? []).map((resource) => {
-    const data = resource.data;
-    return {
-      id: resource.providerResourceId,
-      parentId: textValue(data.app) || undefined,
-      name: textValue(data.name) || textValue(data.title),
-      icon: textValue(data.icon),
-      secondaryInfo: textValue(data.secondary),
-      type: textValue(data.kind),
-      action: (data.action ?? "") as Shortcut["action"],
-      actions: objectValue(data.actions) as Record<string, string> | undefined,
-      secondaryActions: objectValue(data.secondaryActions) as Record<string, string> | undefined,
-      isPinned: typeof data.isPinned === "boolean" ? data.isPinned : undefined,
-      isDisabled: typeof data.isDisabled === "boolean" ? data.isDisabled : undefined,
-      tags: Array.isArray(data.tags) ? data.tags.filter((tag): tag is string => typeof tag === "string") : undefined,
-    };
-  }), [shortcutsQuery.data]);
+  const shortcuts = useMemo<Shortcut[]>(() => {
+    const storedShortcuts: Shortcut[] = (shortcutsQuery.data?.items ?? []).map((resource) => {
+      const data = resource.data;
+      return {
+        id: resource.providerResourceId,
+        parentId: textValue(data.app) || undefined,
+        name: textValue(data.name) || textValue(data.title),
+        icon: textValue(data.icon),
+        secondaryInfo: textValue(data.secondary),
+        type: textValue(data.kind),
+        action: (data.action ?? "") as Shortcut["action"],
+        actions: objectValue(data.actions) as Record<string, string> | undefined,
+        secondaryActions: objectValue(data.secondaryActions) as Record<string, string> | undefined,
+        isPinned: typeof data.isPinned === "boolean" ? data.isPinned : undefined,
+        isDisabled: typeof data.isDisabled === "boolean" ? data.isDisabled : undefined,
+        tags: Array.isArray(data.tags) ? data.tags.filter((tag): tag is string => typeof tag === "string") : undefined,
+      };
+    });
+    const projectedResources: Shortcut[] = (resourceShortcutsQuery.data ?? []).map((proj) => ({
+      id: `resource:${proj.resourceId}`,
+      name: proj.title,
+      icon: proj.icon ?? "",
+      secondaryInfo: proj.subtitle ?? "",
+      type: "link",
+      action: proj.url ? `url:${proj.url}` : (proj.action ?? ""),
+      isPinned: proj.pinned,
+    }));
+    const internalCommands: Shortcut[] = DASHWISE_INTERNAL_COMMANDS.map((cmd) => ({
+      id: cmd.id,
+      name: cmd.name,
+      icon: cmd.icon,
+      secondaryInfo: cmd.secondaryInfo,
+      type: "link",
+      action: cmd.action,
+      actions: cmd.actions,
+      tags: cmd.tags,
+    }));
+    const seenActions = new Set(storedShortcuts.map((item) => (typeof item.action === "string" ? item.action : "")).filter(Boolean));
+    const dedupedInternal = internalCommands.filter((cmd) => typeof cmd.action !== "string" || !seenActions.has(cmd.action));
+    return [...storedShortcuts, ...projectedResources, ...dedupedInternal];
+  }, [shortcutsQuery.data, resourceShortcutsQuery.data]);
   const sdkResources = useMemo(() => getSdkShortcutResourceIdentities(shortcuts), [shortcuts]);
   const sdkResourceSignature = JSON.stringify(sdkResources);
   const stableSdkResources = useRef({ signature: sdkResourceSignature, resources: sdkResources });
