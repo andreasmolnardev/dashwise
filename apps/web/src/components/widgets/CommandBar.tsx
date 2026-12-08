@@ -1,4 +1,5 @@
-import React from "react";
+import React, { startTransition } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { SpotlightSearchDialog } from "@dashwise/ui";
 import { useQueryClient } from "@tanstack/react-query";
@@ -260,6 +261,7 @@ export default function CommandBar(
     toggleTheme,
     toggleLinkTileLayout,
   } = useAuth();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const searchPreferences = user?.searchPreferences ?? {};
   const searchEngines: SearchEngine[] =
@@ -825,6 +827,13 @@ export default function CommandBar(
     method: "newtab" | "sametab" | null = "sametab",
   ) {
     if (!url) return;
+    if (url.startsWith("/") && !url.startsWith("//") && method !== "newtab") {
+      setOpen(false);
+      startTransition(() => {
+        navigate(url);
+      });
+      return;
+    }
     let target: "_self" | "_blank" = "_self";
     if (method === "newtab") {
       target = "_blank";
