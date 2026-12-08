@@ -175,16 +175,17 @@ function CommandBarHost() {
 
   useLayoutEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
-      if (!event.repeat && !event.defaultPrevented && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      if (!event.repeat && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
+        event.stopPropagation();
         setOpen((previous) => !previous);
       }
     };
     const handleOpen = () => setOpen(true);
-    window.addEventListener("keydown", handleKey);
+    window.addEventListener("keydown", handleKey, true);
     window.addEventListener(COMMAND_BAR_OPEN_EVENT, handleOpen);
     return () => {
-      window.removeEventListener("keydown", handleKey);
+      window.removeEventListener("keydown", handleKey, true);
       window.removeEventListener(COMMAND_BAR_OPEN_EVENT, handleOpen);
     };
   }, [setOpen]);
