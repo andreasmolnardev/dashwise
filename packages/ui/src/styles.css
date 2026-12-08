@@ -221,11 +221,13 @@
 .dw-modal { border-radius: var(--dw-radius-modal); }
 .dw-input { border-radius: var(--dw-radius-input); }
 
-@keyframes dw-spotlight-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
-@keyframes dw-spotlight-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.94); } }
-.dw-spotlight[data-state=open] { animation: dw-spotlight-in var(--dw-anim-duration, 350ms) var(--dw-anim-easing, ease) both; }
-.dw-spotlight[data-state=closed] { animation: dw-spotlight-out var(--dw-anim-duration, 350ms) var(--dw-anim-easing, ease) both; }
-@media (prefers-reduced-motion: reduce) { .dw-spotlight[data-state] { animation-duration: .01ms; } }
+@keyframes dw-spotlight-in { 0% { opacity: .45; clip-path: inset(84% 28% 0% 28% round 24px); transform: translateY(44px); } 100% { opacity: 1; clip-path: inset(0% 0% 0% 0% round 24px); transform: translateY(0); } }
+@keyframes dw-spotlight-out { 0% { opacity: 1; clip-path: inset(0% 0% 0% 0% round 24px); transform: translateY(0); } 100% { opacity: 0; clip-path: inset(84% 28% 0% 28% round 24px); transform: translateY(36px); } }
+@keyframes dw-spotlight-content-in { 0%, 55% { opacity: 0; transform: translateY(6px); } 100% { opacity: 1; transform: translateY(0); } }
+.dw-spotlight[data-state=open] { animation: dw-spotlight-in 312ms cubic-bezier(.32, .72, 0, 1) both; }
+.dw-spotlight[data-state=open] > * { animation: dw-spotlight-content-in 286ms cubic-bezier(.16, 1, .3, 1) both; }
+.dw-spotlight[data-state=closed] { animation: dw-spotlight-out 156ms cubic-bezier(.32, .72, 0, 1) both; }
+@media (prefers-reduced-motion: reduce) { .dw-spotlight[data-state], .dw-spotlight[data-state] > * { animation-duration: .01ms; } }
 @keyframes dw-launch-in { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes dw-launch-out { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(8px) scale(.96); } }
 .dw-launch-popover[data-state=open] { animation: dw-launch-in var(--dw-anim-duration, 200ms) var(--dw-anim-easing, ease) both; }
