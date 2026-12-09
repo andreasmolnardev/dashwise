@@ -2,7 +2,7 @@
 title: Search & Resource-Backed Shortcuts Redesign
 status: in-progress
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-09
 draft_completed: true
 implementation_approved: true
 ---
@@ -67,6 +67,16 @@ Stop generating and indexing Dashwise-internal routes/actions as `dashwise.short
 - Refresh cached sets via existing WebSocket revision / change events (`useActivity()`).
 - Perform instant client-side fuzzy filtering and unified ranking over the cached set; keep heavy/unmarked resources (such as individual News articles) server-side only.
 
+### 6. Shortcut Type Filter Pills (CommandBar)
+- Render a horizontally scrollable (hidden scrollbar) row of standalone frosted rounded pill filter buttons directly below the search input inside `CommandBar` (filled/highlighted active pill, subtle translucent bordered inactive pills, matching `design.md`):
+  - **All** (default) — shows all matching shortcuts/resources.
+  - **Apps** — filters to Dashwise apps exposing shortcut apps (`type === "App"` / `action` starting with `app:` or shortcut-app collections).
+  - **Links** — filters to Links (`dashwise.link` / link shortcuts).
+  - **Settings** — filters to Dashwise Settings routes & preferences (`url:/settings/...` or tagged `Settings`).
+  - **Dynamic integration pills** — automatically append one pill per installed integration that has shortcut-enabled resources.
+- Hide the pill row when drilled into a specific Shortcut App (`currentAppId !== null`).
+- **Keyboard & interaction**: `Tab` / `Shift+Tab` cycles through the filter pills while the search input is focused; clicking a pill filters immediately alongside the current query; closing the search bar resets the active filter to **All**.
+
 ## Non-Goals
 
 - Full offline-first delta-sync engine with conflict resolution for all Dashwise data.
@@ -108,6 +118,10 @@ Stop generating and indexing Dashwise-internal routes/actions as `dashwise.short
    - Update `CommandBar` and `ShortcutsWidget` to consume the unified shortcut/search model and add UI control to toggle `shortcut.enabled` / `shortcut.pinned` on resources.
 4. **Slice 4 — Verification & Docs**
    - Run `bun run check`, `bun run test`, `go test ./...`, and update `ARCHITECTURE.md` / `GLOSSARY.md` if any canonical terms changed.
+5. **Slice 5 — Search Bar Type Filter Pills (Frontend)**
+   - Add the horizontally scrollable standalone frosted pill filter bar (`All`, `Apps`, `Links`, `Settings` + dynamic pills for installed integrations with shortcut-enabled resources) directly below the search input in `CommandBar.tsx`.
+   - Wire `Tab` / `Shift+Tab` cycling, instant client-side filtering combined with the search query, hiding when `currentAppId !== null`, and resetting to `All` when closed.
+   - Add DOM test coverage in `SearchBar.dom.test.tsx` (or `CommandBar` tests) verifying click and `Tab`/`Shift+Tab` pill filtering.
 
 ## Acceptance Criteria
 
@@ -117,6 +131,7 @@ Stop generating and indexing Dashwise-internal routes/actions as `dashwise.short
 - [ ] Go benchmark results comparing declarative mapping vs. standardized fields are recorded and used to select the final implementation.
 - [ ] News feeds are searchable in `CommandBar`; individual `news.article` items do not pollute launcher search.
 - [ ] `CommandBar` performs instant local fuzzy search over the hybrid cache and refreshes on WebSocket updates.
+- [ ] `CommandBar` displays pill filter buttons (`All`, `Apps`, `Links`, `Settings`) below the search input that filter results by shortcut type and reset to `All` on close.
 - [ ] `bun run check`, `bun run test`, and `go test ./...` pass.
 
 ## Progress
@@ -127,6 +142,7 @@ Stop generating and indexing Dashwise-internal routes/actions as `dashwise.short
 - [x] Slice 2: News Feeds Search & Resource Search Cleanup
 - [x] Slice 3: Static Internal Registry & Hybrid Local Cache
 - [x] Slice 4: Verification & Docs
+- [ ] Slice 5: Search Bar Type Filter Pills
 
 ## Delivery
 
