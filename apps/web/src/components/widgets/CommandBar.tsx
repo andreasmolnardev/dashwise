@@ -288,6 +288,7 @@ export default function CommandBar(
   const [resourceResults, setResourceResults] = React.useState<ResourceSearchShortcut[]>([]);
   const [filtered, setFiltered] = React.useState<LinkItem[]>(links);
   const [currentAppId, setCurrentAppId] = React.useState<string | null>(null);
+  const [activeFilter, setActiveFilter] = React.useState<string>("all");
   const [highlightIndex, setHighlightIndex] = React.useState(0);
   const [hasExplicitSelection, setHasExplicitSelection] = React.useState(false);
   const [qrCodeDataUrl, setQrCodeDataUrl] = React.useState("");
@@ -348,11 +349,50 @@ export default function CommandBar(
       setQuery("");
       setFiltered(links);
       setCurrentAppId(null);
+      setActiveFilter("all");
       setHighlightIndex(0);
       setHasExplicitSelection(false);
       setClipboardText("");
     }
   }, [open, links]);
+
+  const filterPills = React.useMemo(() => {
+    const base: Array<{ id: string; label: string }> = [
+      { id: "all", label: "All" },
+      { id: "apps", label: "Apps" },
+      { id: "links", label: "Links" },
+      { id: "settings", label: "Settings" },
+    ];
+    const seen = new Set(base.map((p) => p.label.toLowerCase()));
+    for (const item of links) {
+      const label = item.integrationName?.trim()
+        || (item.type && !["Link", "App", "Shortcut"].includes(item.type) ? item.type.trim() : "");
+      if (!label) continue;
+      const key = label.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      base.push({ id: `integration:${key}`, label });
+    }
+    return base;
+  }, [links]);
+
+  const matchesFilter = React.useCallback((item: LinkItem, filterId: string) => {
+    if (filterId === "all") return true;
+    const isSettings = item.url.startsWith("/settings")
+      || (Array.isArray(item.tags) && item.tags.some((t) => t.toLowerCase() === "settings"));
+    const isApp = item.type === "App" || item.url.startsWith("app:");
+    if (filterId === "apps") return isApp;
+    if (filterId === "settings") return isSettings;
+    if (filterId === "links") {
+      return item.type === "Link" && !isSettings && !isApp && !item.url.startsWith("__");
+    }
+    if (filterId.startsWith("integration:")) {
+      const target = filterId.slice("integration:".length);
+      return item.integrationName?.trim().toLowerCase() === target
+        || item.type?.trim().toLowerCase() === target;
+    }
+    return true;
+  }, []);
 
   //item filtering
   React.useEffect(() => {
@@ -373,9 +413,12 @@ export default function CommandBar(
     const searchSource = query.trim() && !currentAppId
       ? [...links, ...resourceLinks.filter((item) => !links.some((link) => link.id === item.id))]
       : links;
-    const visibleLinks = currentAppId
+    const baseVisibleLinks = currentAppId
       ? searchSource.filter((item) => belongsToApp(item, currentAppId))
       : searchSource.filter((item) => item.isPinned || (!item.parentId && !item.parentIds?.length));
+    const visibleLinks = !currentAppId && activeFilter !== "all"
+      ? baseVisibleLinks.filter((item) => matchesFilter(item, activeFilter))
+      : baseVisibleLinks;
 
     const q = query.trim().toLowerCase();
     if (!q) {
@@ -448,7 +491,7 @@ export default function CommandBar(
     setFiltered(results);
     setHighlightIndex(0);
     setHasExplicitSelection(false);
-  }, [query, links, resourceResults, currentAppId, frequentlyUsedIds]);
+  }, [query, links, resourceResults, currentAppId, frequentlyUsedIds, activeFilter, matchesFilter]);
 
   const normalizedUrl = React.useMemo(() => {
     const trimmedQuery = query.trim();
@@ -679,6 +722,15 @@ export default function CommandBar(
     if (e.key === "*" && selectedAction?.id) {
       e.preventDefault();
       setActionsMenuOpen(true);
+      return;
+    }
+    if (e.key === "Tab" && !currentAppId && filterPills.length > 1) {
+      e.preventDefault();
+      const idx = filterPills.findIndex((p) => p.id === activeFilter);
+      const nextIdx = e.shiftKey
+        ? (idx <= 0 ? filterPills.length - 1 : idx - 1)
+        : (idx + 1) % filterPills.length;
+      setActiveFilter(filterPills[nextIdx].id);
       return;
     }
     if (e.key === "Tab" && !query && clipboardText) {
@@ -984,6 +1036,7 @@ export default function CommandBar(
   return (
     <>
     <SpotlightSearchDialog open={open} onOpenChange={setOpen}>
+      <div className="flex min-w-0 flex-col">
         <div className="flex h-14 min-w-0 items-center px-3">
           <div className="relative flex h-10 min-w-0 flex-1 items-center gap-3 rounded-full frosted px-3">
             <input
@@ -1032,6 +1085,37 @@ export default function CommandBar(
             )}
           </div>
         </div>
+        {!currentAppId && (
+          <div
+            role="tablist"
+            aria-label="Filter shortcuts by type"
+            className="flex items-center gap-1.5 overflow-x-auto px-3 pb-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {filterPills.map((pill) => {
+              const active = activeFilter === pill.id;
+              return (
+                <button
+                  key={pill.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setActiveFilter(pill.id);
+                    inputRef.current?.focus();
+                  }}
+                  className={
+                    active
+                      ? "shrink-0 rounded-full border border-transparent bg-foreground/90 px-3 py-1 text-xs font-medium text-background shadow-sm transition-colors"
+                      : "shrink-0 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-foreground/85 transition-colors hover:bg-white/15 hover:text-foreground"
+                  }
+                >
+                  {pill.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
         <div
           className={`grid min-h-0 gap-3 px-1.5 py-2 ${

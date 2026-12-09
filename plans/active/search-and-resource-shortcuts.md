@@ -131,7 +131,7 @@ Stop generating and indexing Dashwise-internal routes/actions as `dashwise.short
 - [ ] Go benchmark results comparing declarative mapping vs. standardized fields are recorded and used to select the final implementation.
 - [ ] News feeds are searchable in `CommandBar`; individual `news.article` items do not pollute launcher search.
 - [ ] `CommandBar` performs instant local fuzzy search over the hybrid cache and refreshes on WebSocket updates.
-- [ ] `CommandBar` displays pill filter buttons (`All`, `Apps`, `Links`, `Settings`) below the search input that filter results by shortcut type and reset to `All` on close.
+- [x] `CommandBar` displays pill filter buttons (`All`, `Apps`, `Links`, `Settings`) below the search input that filter results by shortcut type and reset to `All` on close.
 - [ ] `bun run check`, `bun run test`, and `go test ./...` pass.
 
 ## Progress
@@ -142,7 +142,7 @@ Stop generating and indexing Dashwise-internal routes/actions as `dashwise.short
 - [x] Slice 2: News Feeds Search & Resource Search Cleanup
 - [x] Slice 3: Static Internal Registry & Hybrid Local Cache
 - [x] Slice 4: Verification & Docs
-- [ ] Slice 5: Search Bar Type Filter Pills
+- [x] Slice 5: Search Bar Type Filter Pills
 
 ## Delivery
 
