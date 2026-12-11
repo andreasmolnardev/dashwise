@@ -259,8 +259,10 @@ export default function AccountSettingsPage() {
 
         <h2 className="text-xl col-span-full">Authentication</h2>
         <Dialog>
-          <DialogTrigger asChild>
-            <Button variant="outline" className="col-span-full justify-start">View Sessions</Button>
+          <DialogTrigger className="grid grid-cols-subgrid border border-transparent hover-frosted items-center col-span-full p-1.5 rounded-md">
+            <Icon icon="fa6-solid:desktop" />
+            <p className="text-left">View Sessions</p>
+            <Icon icon="fa6-solid:caret-right" />
           </DialogTrigger>
           <DialogContent className="frosted text-foreground">
             <DialogHeader>
@@ -276,11 +278,17 @@ export default function AccountSettingsPage() {
           </DialogContent>
         </Dialog>
 
-        <section className="frosted col-span-full rounded-lg p-4 grid gap-3">
-          <div>
-            <h3 className="text-lg font-semibold">External API credentials</h3>
-            <p className="text-sm font-normal text-muted-foreground">Create read-only credentials for querying your resources. The token is shown once and expires automatically.</p>
-          </div>
+        <Dialog>
+          <DialogTrigger className="grid grid-cols-subgrid border border-transparent hover-frosted items-center col-span-full p-1.5 rounded-md">
+            <Icon icon="fa6-solid:key" />
+            <p className="text-left">Manage External API Keys</p>
+            <Icon icon="fa6-solid:caret-right" />
+          </DialogTrigger>
+          <DialogContent className="frosted text-foreground max-h-[85vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>External API credentials</DialogTitle>
+              <DialogDescription>Create read-only credentials for querying your resources. The token is shown once and expires automatically.</DialogDescription>
+            </DialogHeader>
           {createdAPICredential && (
             <div role="alert" className="grid gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
               <p>Copy this token now. Dashwise will not show it again.</p>
@@ -313,7 +321,8 @@ export default function AccountSettingsPage() {
             </div>
           ))}
           {apiCredentialsQuery.isSuccess && apiCredentialsQuery.data.length === 0 && <p className="text-sm font-normal text-muted-foreground">No API credentials created.</p>}
-        </section>
+          </DialogContent>
+        </Dialog>
 
         <Dialog
           open={isDeviceNameDialogOpen}

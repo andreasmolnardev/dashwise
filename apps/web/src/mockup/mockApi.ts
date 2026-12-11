@@ -20,6 +20,8 @@ const mockActivities = [
   { id: 'rain', title: 'Heavy rain in 2h', severity: 'info', source: 'weather' },
 ].map(activity => ({ ...activity, ownerId: 'mock-user', type: 'condition', occurredAt: new Date().toISOString(), createdAt: new Date().toISOString() }));
 const collections: Record<string, any[]> = { '/links/home': links, '/links/items': links, '/links/home/groups': ['Home', 'Homelab', 'Media'] as any[], '/links/folders': [], '/links/collections': [], '/links/tags': [], '/integrations': [], '/widgets': [], '/glanceables': [], '/notifications': mockNotifications, '/notifications/topics': [], '/notifications/forwarders': [], '/notifications/topicTokens': [], '/monitoring/hosts': [], '/monitors': [], '/news/feeds': [], '/news/subscriptions': [], '/wallpapers': [], '/activities/definitions': [] };
+const mockSessions = [{ sessionId: 'mock-session', displayName: 'Demo browser', lastSeenAt: new Date().toISOString() }];
+const mockAPICredentials: { id: string; name: string; prefix: string; scopes: string[]; createdAt: string; expiresAt: string }[] = [];
 let installed = false;
 export function installMockApi() {
   if (!isLocalMockup() || installed) return;
@@ -36,6 +38,28 @@ export function installMockApi() {
     let result: any;
     if (path === '/auth/validate-auth' || path === '/auth/validate') result = { user: mockUser, token: mockToken };
     else if (path === '/users/me') result = mockUser;
+    else if (path === '/sessions/current') {
+      if (method === 'PATCH') mockSessions[0].displayName = body.displayName;
+      result = mockSessions[0];
+    }
+    else if (path === '/sessions') result = mockSessions;
+    else if (path.startsWith('/sessions/') && method === 'DELETE') {
+      const index = mockSessions.findIndex(session => session.sessionId === decodeURIComponent(path.slice('/sessions/'.length)));
+      if (index >= 0) mockSessions.splice(index, 1);
+      result = { success: true };
+    }
+    else if (path === '/auth/api-credentials' && method === 'GET') result = { credentials: mockAPICredentials };
+    else if (path === '/auth/api-credentials' && method === 'POST') {
+      const now = Date.now();
+      const credential = { id: uid(), name: body.name, prefix: 'dw_mock', scopes: ['resources:read'], createdAt: new Date(now).toISOString(), expiresAt: new Date(now + Number(body.expiresInDays) * 86400000).toISOString() };
+      mockAPICredentials.push(credential);
+      result = { credential, token: `dw_mock_${uid()}` };
+    }
+    else if (path.startsWith('/auth/api-credentials/') && method === 'DELETE') {
+      const index = mockAPICredentials.findIndex(credential => credential.id === decodeURIComponent(path.slice('/auth/api-credentials/'.length)));
+      if (index >= 0) mockAPICredentials.splice(index, 1);
+      result = { success: true };
+    }
     else if (path === '/auth/update-user-property') { mockUser[body.propertyName] = body.propertyValue; result = mockUser; }
     else if (path === '/appConfig') result = { instanceName: 'Dashwise', enableSignup: false, enableSSO: false };
     else if (path === '/wallpapers' && method === 'POST') result = { success: true, path: `data:${body.mimeType || 'image/png'};base64,${body.contentBase64 || ''}` };

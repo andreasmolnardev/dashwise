@@ -1235,7 +1235,7 @@ function BottomNavbar({
 
             <ul className="grid grid-flow-col auto-cols-max items-center justify-end gap-2">
                 <li><button type="button" aria-label="Add to page" onClick={onAdd} className="frosted p-2.5 rounded-full group transition-colors duration-200 aspect-square flex items-center justify-center"><MaterialSymbolsIcon name="add" size={20} className="text-foreground group-hover:text-primary transition-colors duration-200" /></button></li>
-                <li><button type="button" aria-label="Edit page" title="Edit page" onClick={onEdit} className="frosted p-2.5 rounded-full group transition-colors duration-200 aspect-square flex items-center justify-center"><MaterialSymbolsIcon name="home" size={20} className="text-foreground group-hover:text-primary transition-colors duration-200" /></button></li>
+                <li><button type="button" aria-label="Edit page" title="Edit page" onClick={onEdit} className="frosted p-2.5 rounded-full group transition-colors duration-200 aspect-square flex items-center justify-center"><MaterialSymbolsIcon name="edit" size={20} className="text-foreground group-hover:text-primary transition-colors duration-200" /></button></li>
                 {showSmartFrameButton && (
                     <li>
                         <Link

@@ -30,8 +30,7 @@ export function MaterialSymbolsIcon({ name, variant = "filled", size = 24, color
     fontFeatureSettings: '"liga"',
     WebkitFontSmoothing: "antialiased",
     fontVariationSettings: `"FILL" ${variant === "filled" ? 1 : 0}, "wght" 400, "GRAD" 0, "opsz" 24`,
-    color: gradient ? "transparent" : color.kind === "solid" ? color.value : "currentColor",
-    ...(gradient ? { backgroundImage: `linear-gradient(${color.angle ?? 90}deg, ${color.from}, ${color.to})`, backgroundClip: "text", WebkitBackgroundClip: "text" } : {}),
+    ...(gradient ? { color: "transparent", backgroundImage: `linear-gradient(${color.angle ?? 90}deg, ${color.from}, ${color.to})`, backgroundClip: "text", WebkitBackgroundClip: "text" } : color.kind === "solid" ? { color: color.value } : {}),
   };
   return <span aria-hidden={props["aria-label"] || props["aria-labelledby"] ? undefined : true} {...props} style={iconStyle}>{name}</span>;
 }

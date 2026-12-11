@@ -66,7 +66,7 @@ export default function GlanceableClockWidget({ className, params, isPreview, la
   const { pageConfig } = usePageConfig();
   const { user } = useAuth();
   const localization = useLocalization();
-  const activityQuery = useActivityPage({ page: 1, perPage: 10 });
+  const activityQuery = useActivityPage({ page: 1, perPage: 100 });
   const clockStyle = params?.["clock-style"] as Record<string, any> | undefined;
   const clockAppearance = user?.appearancePreferences?.clock as ClockAppearance | undefined;
 
@@ -135,14 +135,16 @@ export default function GlanceableClockWidget({ className, params, isPreview, la
     );
   }
 
-  if (!isPreview && activityQuery.data?.items.length) {
-    return <ActivityClockWidget className={className} clockProps={{
+  if (!isPreview) {
+    const overrides = Array.isArray(params?.activityOverrides) ? params.activityOverrides : undefined;
+    const visibleActivities = (activityQuery.data?.items ?? []).filter((activity) => !overrides || overrides.includes(activity.id));
+    return <ActivityClockWidget className={className} layout={params?.layout === "compact" ? "compact" : "default"} maxPills={typeof params?.maxActivities === "number" ? params.maxActivities : 3} clockProps={{
       font: clockStyle?.defaultFont ?? clockAppearance?.defaultFont,
       weight: clockStyle?.fontWeight, color: clockStyle?.color,
       letterSpacing: clockStyle?.letterSpacing, opacity: clockStyle?.opacity,
       outlineEnabled: clockStyle?.outlineEnabled, outlineColor: clockStyle?.outlineColor,
       outlineWidth: clockStyle?.outlineWidth,
-    }} activities={activityQuery.data.items.map((activity) => ({
+    }} activities={visibleActivities.map((activity) => ({
       id: activity.id, label: activity.title,
       icon: <MaterialSymbolsIcon name={activity.severity === "error" ? "error" : activity.severity === "warning" ? "warning" : "info"} size={18} />,
       state: activity.severity === "error" ? "failed" : undefined,

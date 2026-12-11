@@ -35,6 +35,7 @@ export type ActivityClockWidgetProps = {
   glanceables?: ActivityClockGlanceable[];
   pinnedGlanceables?: ActivityClockGlanceable[];
   maxPills?: number;
+  layout?: "default" | "compact";
   className?: string;
   clockProps?: ComponentProps<typeof ClockWidget>;
 };
@@ -87,6 +88,7 @@ export function ActivityClockWidget({
   glanceables = [],
   pinnedGlanceables = [],
   maxPills = 3,
+  layout = "default",
   className,
   clockProps,
 }: ActivityClockWidgetProps) {
@@ -100,7 +102,7 @@ export function ActivityClockWidget({
     ...(overflowActivities.length ? [{ id: "overflow", content: <Popover><PopoverTrigger asChild><Button type="button" variant="ghost" className="h-auto rounded-full px-2 py-1" aria-label={`${overflowActivities.length} more activities`}>+{overflowActivities.length}</Button></PopoverTrigger><PopoverContent className="frosted w-auto max-w-[min(24rem,90vw)] space-y-2">{overflowActivities.map((activity) => <ActivityPill key={activity.id} activity={activity} />)}</PopoverContent></Popover> }] : []),
     ...ambient.map((glanceable) => ({ id: `glanceable-${glanceable.id}`, content: <GlanceablePill glanceable={glanceable} /> })),
   ];
-  return <ActivityClock className={cn("flex flex-col items-center", className)} clock={<ClockWidget {...clockProps} className={cn("text-center", clockProps?.className)} />} items={items} itemsClassName="flex max-w-full flex-wrap items-center justify-center" itemClassName="inline-flex items-center" />;
+  return <ActivityClock className={cn("flex items-center justify-center", layout === "compact" ? "flex-wrap gap-x-4" : "flex-col", className)} clock={<ClockWidget {...clockProps} className={cn("text-center", clockProps?.className)} />} items={items} itemsClassName="flex max-w-full flex-wrap items-center justify-center" itemClassName="inline-flex items-center" />;
 }
 
 export default ActivityClockWidget;

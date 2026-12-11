@@ -59,6 +59,7 @@ import {
 } from "@dnd-kit/core";
 import {
   arrayMove,
+  horizontalListSortingStrategy,
   rectSortingStrategy,
   SortableContext,
   sortableKeyboardCoordinates,
@@ -208,7 +209,19 @@ function applyOptimisticLinkOrder(
   return sortedPrevLinks.map((link, index) => nextBySlot.get(index) ?? link);
 }
 
-export default function LinkView({ links = [], tabStyle = "default" }: { links?: LinkType[]; tabStyle?: string }) {
+type LinkTileStyle = "default" | "compact" | "icon-only";
+
+function SortableGroup({ id, children, className }: { id: string; children: React.ReactNode; className: string }) {
+  const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  return (
+    <div ref={setNodeRef} {...listeners} className={className}
+      style={{ transform: CSS.Transform.toString(transform), transition, touchAction: "none", zIndex: isDragging ? 10 : undefined, opacity: isDragging ? 0.7 : 1 }}>
+      {children}
+    </div>
+  );
+}
+
+export default function LinkView({ links = [], tabStyle = "default", linkTileStyle: tileStyleOverride }: { links?: LinkType[]; tabStyle?: string; linkTileStyle?: string }) {
   const { token, user, withAuth } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -219,9 +232,10 @@ export default function LinkView({ links = [], tabStyle = "default" }: { links?:
   const isTouchScreen = typeof window !== "undefined" &&
     ("ontouchstart" in window || navigator.maxTouchPoints > 0);
   const dragDisabled = isMobile || isTouchScreen;
-  const linkTileStyle = user?.appearancePreferences?.linkTileStyle === "compact"
-    ? "compact"
-    : "default";
+  const linkTileStyle: LinkTileStyle = tileStyleOverride === "default" || tileStyleOverride === "compact" || tileStyleOverride === "icon-only"
+    ? tileStyleOverride
+    : user?.appearancePreferences?.linkTileStyle === "compact" ? "compact" : "default";
+  const isCompact = linkTileStyle !== "default";
   const [localLinks, setLocalLinks] = useState<LinkType[]>(() => {
     if (links.length > 0) return links;
     return readCachedHomeLinks(user?.id) ?? links;
@@ -572,6 +586,15 @@ export default function LinkView({ links = [], tabStyle = "default" }: { links?:
     coordinateGetter: sortableKeyboardCoordinates,
   });
   const sensors = useSensors(...(dragDisabled ? [] : [pointerSensor, keyboardSensor]));
+  const groupPointerSensor = useSensor(PointerSensor, { activationConstraint: { delay: 250, tolerance: 6 } });
+  const groupSensors = useSensors(groupPointerSensor);
+
+  const handleGroupDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    const from = collections.indexOf(String(active.id));
+    const to = collections.indexOf(String(over.id));
+    if (from !== -1 && to !== -1) setHomeGroups(arrayMove(collections, from, to));
+  };
 
   const getItemId = React.useCallback((item: Item) => {
     return item.type === "link"
@@ -695,6 +718,7 @@ export default function LinkView({ links = [], tabStyle = "default" }: { links?:
                     <DropdownMenuTrigger asChild>
                       <button
                         type="button"
+                        onPointerDown={(event) => event.stopPropagation()}
                         aria-label={`Manage ${col} link group`}
                         title={`Manage ${col}`}
                         className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-6 w-7 items-center justify-center rounded-full !border-0 bg-black/35 backdrop-blur-sm p-0 text-white/85 opacity-0 !shadow-none transition-opacity duration-150 hover:text-white focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary group-hover:pointer-events-auto group-hover:opacity-100 data-[state=open]:pointer-events-auto data-[state=open]:opacity-100"
@@ -714,6 +738,8 @@ export default function LinkView({ links = [], tabStyle = "default" }: { links?:
     <div className="space-y-2">
       {collections.length > 0 && (
         <div className={`flex items-center gap-2 ${tabStyle === "centered" || tabStyle === "sliding" ? "justify-center" : "justify-between"}`}>
+          <DndContext sensors={groupSensors} collisionDetection={closestCenter} onDragEnd={handleGroupDragEnd}>
+          <SortableContext items={collections} strategy={horizontalListSortingStrategy}>
           {tabStyle === "sliding" ? (
             <div className="max-w-full overflow-x-auto">
               <SlidingPillTabs
@@ -721,15 +747,17 @@ export default function LinkView({ links = [], tabStyle = "default" }: { links?:
                 listLabel="Link groups"
                 value={activeCollection ?? collections[0]}
                 onValueChange={setActiveCollection}
+                renderTab={(value, children) => <SortableGroup id={value} className="group relative inline-flex shrink-0 cursor-grab active:cursor-grabbing">{children}</SortableGroup>}
                 tabs={collections.map((col) => ({ value: col, label: col, action: renderGroupMenu(col) }))}
               />
             </div>
           ) : (
           <div className={`flex gap-1.5 flex-wrap ${tabStyle === "centered" ? "justify-center" : ""}`}>
             {collections.map((col) => (
-              <div
+              <SortableGroup
                 key={col}
-                className={`group relative overflow-hidden inline-flex w-fit items-center justify-center rounded-full frosted px-3.5 py-2 transition-colors hover:text-primary ${
+                id={col}
+                className={`group relative overflow-hidden inline-flex w-fit items-center justify-center rounded-full frosted px-5 py-2 transition-colors hover:text-primary cursor-grab active:cursor-grabbing ${
                   activeCollection === col ? "outline-1 outline-primary" : ""
                 }`}
               >
@@ -746,10 +774,12 @@ export default function LinkView({ links = [], tabStyle = "default" }: { links?:
                   {col}
                 </button>
                 {renderGroupMenu(col)}
-              </div>
+              </SortableGroup>
             ))}
           </div>
           )}
+          </SortableContext>
+          </DndContext>
         </div>
       )}
 
@@ -765,10 +795,10 @@ export default function LinkView({ links = [], tabStyle = "default" }: { links?:
           strategy={rectSortingStrategy}
         >
           <PaginatedCarouselViewComponent
-            minColWidth={linkTileStyle === "compact" ? 96 : 140}
-            maxCols={linkTileStyle === "compact" ? 8 : 4}
-            fitContentColumns={linkTileStyle === "compact"}
-            columnGap={linkTileStyle === "compact" ? 24 : undefined}
+            minColWidth={isCompact ? 96 : 140}
+            maxCols={isCompact ? 8 : 4}
+            fitContentColumns={isCompact}
+            columnGap={isCompact ? 24 : undefined}
           >
             {items.map((item, itemIdx) => (
               <SortableTileWrapper
@@ -1011,7 +1041,7 @@ interface LinkTileProps {
   monitoringDetails: any;
   setEditingLink: (link: LinkType) => void;
   navigate: (to: string) => void;
-  style?: "default" | "compact";
+  style?: LinkTileStyle;
   itemIdx?: number;
   isDragging?: boolean;
 }
@@ -1026,10 +1056,11 @@ function LinkTile({
   isDragging,
 }: LinkTileProps) {
   const { user } = useAuth();
-  if (style === "compact") {
+  if (style !== "default") {
     return (
       <CompactLinkTile
         link={link}
+        style={style}
         monitoringDetails={monitoringDetails}
         setEditingLink={setEditingLink}
         navigate={navigate}
@@ -1134,6 +1165,7 @@ function CompactLinkTile({
   navigate,
   itemIdx,
   isDragging,
+  style,
 }: LinkTileProps) {
   const { user } = useAuth();
   const serverEntry = link.id && monitoringDetails
@@ -1153,6 +1185,8 @@ function CompactLinkTile({
       rel={user?.global?.linkOpenBehaviour === "newtab"
         ? "noopener noreferrer"
         : undefined}
+      title={link.title || link.name || link.url}
+      aria-label={link.title || link.name || link.url}
       className={`group relative flex w-16 flex-col items-center justify-start gap-1 p-0 transition-colors ${isDragging ? "opacity-40 ring-1 ring-white/20" : ""}`}
     >
       <div className="frosted flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl p-3 shadow-sm">
@@ -1177,7 +1211,7 @@ function CompactLinkTile({
 
       <div className="relative flex w-full min-w-0 items-center justify-center">
         <div className="flex min-w-0 flex-1 items-center justify-center">
-          <span className="block min-w-0 truncate px-1 text-sm text-white group-hover:text-primary">{link.title}</span>
+          {style !== "icon-only" && <span className="line-clamp-2 min-w-0 break-words px-1 text-center text-sm leading-tight text-white group-hover:text-primary">{link.title}</span>}
 
           {showDot && (
             <button
@@ -1279,12 +1313,12 @@ function LinkFolderPopover({
   setEditingFolder: (f: { id: string; name: string; icon?: string } | null) => void;
   setEditingLink: (link: LinkType) => void;
   navigate: (to: string) => void;
-  style?: "default" | "compact";
+  style?: LinkTileStyle;
   toggleFolderPreview: (folderId: string) => void;
 }) {
   const folderId = folder.recordId || folder.key;
   const isPreview = previewFirstFolderIcons(folderId);
-  const isCompact = style === "compact";
+  const isCompact = style !== "default";
 
   return (
     <Popover key={folder.key}>
@@ -1367,11 +1401,11 @@ function LinkFolderPopover({
               />
             )}
 
-          <div className="flex w-full items-center justify-center">
+          {style !== "icon-only" && <div className="flex w-full items-center justify-center">
             <span className="truncate px-1 text-sm text-white group-hover/folderdiv:text-primary">
               {folder.name}
             </span>
-          </div>
+          </div>}
         </button>
       </PopoverTrigger>
 

@@ -38,6 +38,8 @@ export default defineConfig({
   },
 
   server: {
+    host: true,
+    allowedHosts: true,
     watch: {
       usePolling: process.env.CHOKIDAR_USEPOLLING === "true",
     },
