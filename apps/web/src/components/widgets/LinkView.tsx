@@ -19,7 +19,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Icon } from "@iconify-icon/react";
-import { MoreHorizontal } from "lucide-react";
+import { MoreHorizontal, Plus } from "lucide-react";
 import { PopoverClose } from "@radix-ui/react-popover";
 import { Button } from "../ui/button";
 import {
@@ -259,28 +259,31 @@ export default function LinkView({ links = [], tabStyle = "default", linkTileSty
     setFolderPreviewRev((value) => value + 1);
   }, []);
 
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
+  const refreshHomeLinks = React.useCallback(async () => {
+    setLoadState("loading");
+    try {
+      const [data, groups] = await Promise.all([
+        withAuth((auth) => getHomeLinksAction(auth)),
+        withAuth((auth) => getHomeLinkGroupsAction(auth)).catch(() => null),
+      ]);
+      if (Array.isArray(data)) {
+        const nextLinks = data as LinkType[];
+        setLocalLinks(nextLinks);
+        writeCachedHomeLinks(user?.id, nextLinks);
+      }
+      if (Array.isArray(groups)) setHomeGroups(groups.filter((group): group is string => typeof group === "string"));
+      setLoadState("ready");
+    } catch (err) {
+      setLoadState("error");
+      console.error("Failed to refresh home links:", err);
+    }
+  }, [user?.id, withAuth]);
+
   useEffect(() => {
     setLocalLinks(readCachedHomeLinks(user?.id) ?? links);
-
-    const fetchLinks = async () => {
-      try {
-        const [data, groups] = await Promise.all([
-          withAuth((auth) => getHomeLinksAction(auth)),
-          withAuth((auth) => getHomeLinkGroupsAction(auth)).catch(() => null),
-        ]);
-        if (Array.isArray(data)) {
-          const nextLinks = data as LinkType[];
-          setLocalLinks(nextLinks);
-          writeCachedHomeLinks(user?.id, nextLinks);
-        }
-        if (Array.isArray(groups)) setHomeGroups(groups.filter((group): group is string => typeof group === "string"));
-      } catch (err) {
-        console.error("Failed to fetch home links:", err);
-      }
-    };
-
-    fetchLinks();
-  }, [user?.id, withAuth]);
+    void refreshHomeLinks();
+  }, [user?.id, refreshHomeLinks]);
 
   useEffect(() => {
     const updateViewportWidth = () => setViewportWidth(window.innerWidth);
@@ -297,6 +300,7 @@ export default function LinkView({ links = [], tabStyle = "default", linkTileSty
     [homeGroups, localLinks],
   );
 
+  const onlyDefaultGroup = collections.length === 1 && collections[0] === DEFAULT_LINK_GROUP;
   const sortedLinks = useMemo(() => sortLinksForDisplay(localLinks), [localLinks]);
 
   const visibleLinks = useMemo(
@@ -435,23 +439,6 @@ export default function LinkView({ links = [], tabStyle = "default", linkTileSty
       clearInterval(id);
     };
   }, [fetchMonitoringStatuses]);
-
-  const refreshHomeLinks = React.useCallback(async () => {
-    try {
-      const [data, groups] = await Promise.all([
-        withAuth((auth) => getHomeLinksAction(auth)),
-        withAuth((auth) => getHomeLinkGroupsAction(auth)).catch(() => null),
-      ]);
-      if (Array.isArray(data)) {
-        const nextLinks = data as LinkType[];
-        setLocalLinks(nextLinks);
-        writeCachedHomeLinks(user?.id, nextLinks);
-      }
-      if (Array.isArray(groups)) setHomeGroups(groups.filter((group): group is string => typeof group === "string"));
-    } catch (err) {
-      console.error("Failed to refresh home links:", err);
-    }
-  }, [user?.id, withAuth]);
 
   const openGroupAction = (type: "rename" | "delete", name: string) => {
     setGroupAction({ type, name });
@@ -735,8 +722,20 @@ export default function LinkView({ links = [], tabStyle = "default", linkTileSty
   };
 
   return (
-    <div className="space-y-2">
-      {collections.length > 0 && (
+    <div className="space-y-3">
+      {loadState === "error" && (
+        <div role="alert" className="frosted flex items-center justify-between gap-2 rounded-xl p-3 text-sm">
+          {localLinks.length ? "Couldn’t refresh links. Showing saved links." : "Couldn’t load links."}
+          <Button variant="ghost" onClick={refreshHomeLinks}>Retry</Button>
+        </div>
+      )}
+      {onlyDefaultGroup && <div className="flex items-center justify-between gap-3">
+        <h2 className="truncate text-base font-semibold">Quick links</h2>
+        <button type="button" className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-2 text-sm font-medium hover:bg-white/10" onClick={() => setIsAddDialogOpen(true)}>
+          <Plus size={16} /> Add link
+        </button>
+      </div>}
+      {collections.length > 0 && !onlyDefaultGroup && (
         <div className={`flex items-center gap-2 ${tabStyle === "centered" || tabStyle === "sliding" ? "justify-center" : "justify-between"}`}>
           <DndContext sensors={groupSensors} collisionDetection={closestCenter} onDragEnd={handleGroupDragEnd}>
           <SortableContext items={collections} strategy={horizontalListSortingStrategy}>
@@ -798,7 +797,7 @@ export default function LinkView({ links = [], tabStyle = "default", linkTileSty
             minColWidth={isCompact ? 96 : 140}
             maxCols={isCompact ? 8 : 4}
             fitContentColumns={isCompact}
-            columnGap={isCompact ? 24 : undefined}
+            columnGap={isCompact ? 24 : 12}
           >
             {items.map((item, itemIdx) => (
               <SortableTileWrapper
@@ -821,14 +820,14 @@ export default function LinkView({ links = [], tabStyle = "default", linkTileSty
         </DragOverlay>
       </DndContext>
 
-      {items.length === 0 && (
+      {items.length === 0 && loadState === "ready" && (
         <Empty className="frosted w-full">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <Icon icon="fa6-solid:link" />
             </EmptyMedia>
-            <EmptyTitle>No links</EmptyTitle>
-            <EmptyDescription>No data found</EmptyDescription>
+            <EmptyTitle>No links yet</EmptyTitle>
+            <EmptyDescription>Save a website or service here for quick access.</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button onClick={() => setIsAddDialogOpen(true)}>Add a link</Button>
@@ -1087,14 +1086,14 @@ function LinkTile({
       rel={user?.global?.linkOpenBehaviour === "newtab"
         ? "noopener noreferrer"
         : undefined}
-      className={`group relative flex flex-col items-center justify-between gap-1 frosted rounded-2xl p-2 hover:text-(primary) transition-colors min-h-18 w-full ${isDragging ? "opacity-40 ring-1 ring-white/20" : ""}`}
+      className={`dashboard-link group relative flex flex-col items-center justify-between gap-2 frosted rounded-2xl p-3 transition-colors min-h-18 w-full ${isDragging ? "opacity-40 ring-1 ring-white/20" : ""}`}
     >
       {link.iconUrl
         ? (
           <AppIcon
             source={link.iconUrl}
             alt={link.title}
-            className="aspect-square w-8.75 m-2"
+            className="aspect-square size-11 rounded-xl bg-white/95 p-1.5"
             monoClassName="bg-foreground transition-colors group-hover:bg-primary"
             lazy
           />
@@ -1147,7 +1146,7 @@ function LinkTile({
             e.stopPropagation();
             setEditingLink(link);
           }}
-          className="frosted absolute right-0 bottom-0 z-10 flex aspect-square items-center justify-center rounded-full p-0.5 text-white/50 opacity-0 transition-opacity hover:text-white group-hover:opacity-100"
+          className="frosted absolute right-0 bottom-0 z-10 flex aspect-square items-center justify-center rounded-full p-0.5 text-white/80 opacity-0 transition-opacity hover:text-white group-hover:opacity-100 focus-visible:opacity-100"
           title="Edit link"
           aria-label={`Edit ${link.title ?? "link"}`}
         >

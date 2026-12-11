@@ -1,4 +1,4 @@
-import defaultWallpaperUrl from "@/assets/dashboard-wallpaper.webp";
+import defaultWallpaperUrl from "@/assets/twilight.svg?no-inline";
 
 interface Config {
   instance_name?: string | undefined;
@@ -26,15 +26,7 @@ const enableSSOLogin =
 const disableUserSignup =
   env.NEXT_PUBLIC_DISABLE_USER_SIGNUP === "true" || env.NEXT_PUBLIC_DISABLE_USER_SIGNUP === "1" || false;
 
-let backend_url = 'http://localhost:3000';
-
-if (!isDev){
-  if (env.NEXT_PUBLIC_BACKEND_URL) {
-    backend_url = env.NEXT_PUBLIC_BACKEND_URL;
-  } else {
-    backend_url = window.location.origin;
-  }
-}
+const backend_url = env.NEXT_PUBLIC_BACKEND_URL || (isDev ? 'http://localhost:3000' : window.location.origin);
 
 const config: Config = {
   instance_name: env.INSTANCE_NAME || env.NEXT_PUBLIC_INSTANCE_NAME || "Dashwise",

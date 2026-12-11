@@ -84,9 +84,10 @@ export default function SignupCard() {
 
 
   return (
-    <Card className="w-full max-w-sm frosted text-foreground backdrop-saturate-90 backdrop-brightness-90">
+    <Card className="auth-card w-full max-w-md frosted text-foreground">
       <CardHeader>
-        <CardTitle>Welcome to {config.instance_name || "Dashwise"}!</CardTitle>
+        <img src="/dashwise-icon.svg" className="mb-3 size-11" alt="" />
+        <CardTitle className="text-2xl font-semibold">Welcome to {config.instance_name || "Dashwise"}!</CardTitle>
         <CardDescription>
           Let's get started by creating an account.
         </CardDescription>
@@ -123,7 +124,7 @@ export default function SignupCard() {
             <Label htmlFor="email">Email</Label>
             <Input
               id="email"
-              type="email"
+              type="email" autoComplete="email"
               placeholder="me@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -134,7 +135,7 @@ export default function SignupCard() {
             <Label htmlFor="password">Password</Label>
             <Input
               id="password"
-              type="password"
+              type="password" autoComplete="new-password"
               placeholder="*********"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -142,10 +143,10 @@ export default function SignupCard() {
             />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="confirm-password">Confirm Password</Label>
+            <Label htmlFor="confirm-password">Confirm password</Label>
             <Input
               id="confirm-password"
-              type="password"
+              type="password" autoComplete="new-password"
               placeholder="Re-enter your password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
@@ -154,13 +155,13 @@ export default function SignupCard() {
           </div>
 
           <Button type="submit" className="w-full" disabled={signupMutation.isPending}>
-            {signupMutation.isPending ? "Creating account..." : "Create Account"}
+            {signupMutation.isPending ? "Creating account..." : "Create account"}
           </Button>
         </form>
       </CardContent>
       <CardFooter className="flex-col gap-2">
-        <Button variant="outline" className="w-full">
-          <Link to="/auth/login">Login instead</Link>
+        <Button asChild variant="outline" className="w-full">
+          <Link to="/auth/login">Sign in instead</Link>
         </Button>
       </CardFooter>
     </Card>

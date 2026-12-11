@@ -14,23 +14,21 @@ export default function WallpaperBlurSliderComponent({ className }: { className?
   const { user, updateUserProperty } = useAuth();
   
   const [percent, setPercent] = useState<number>(blurToPercent(DEFAULT_WALLPAPER_FILTERS.blur)); // slider percentage
-  const [previewBlur, setPreviewBlur] = useState<number>(DEFAULT_WALLPAPER_FILTERS.blur); // px
   const [saving, setSaving] = useState(false);
+  useEffect(() => () => { document.body.style.removeProperty("--wallpaper-preview"); }, []);
 
   // Load current blur from config on mount
   useEffect(() => {
     const appearance = user?.appearancePreferences;
     const filters = normalizeWallpaperFilters(appearance?.wallpaperFilters);
     setPercent(blurToPercent(filters.blur));
-    setPreviewBlur(filters.blur);
   }, [user?.appearancePreferences]);
 
   // Preview on drag
   function handlePreview(pxValue: number) {
-    setPreviewBlur(pxValue);
     const appearance = user?.appearancePreferences;
     const filters = normalizeWallpaperFilters(appearance?.wallpaperFilters);
-    document.body.style.backdropFilter = `blur(${pxValue}px) brightness(${filters.brightness / 100})`;
+    document.body.style.setProperty("--wallpaper-preview", `blur(${pxValue}px) brightness(${filters.brightness / 100})`);
   }
 
   // Save on release
@@ -51,6 +49,7 @@ export default function WallpaperBlurSliderComponent({ className }: { className?
     } catch (err) {
       console.error("Error updating blur:", err);
     } finally {
+      document.body.style.removeProperty("--wallpaper-preview");
       setSaving(false);
     }
   }
@@ -80,7 +79,6 @@ export default function WallpaperBlurSliderComponent({ className }: { className?
             setPercent(v);
             const newValue = percentToBlur(v);
             handlePreview(newValue);
-            handleSave(newValue);
           }}
 
           onValueCommit={([v]) => {

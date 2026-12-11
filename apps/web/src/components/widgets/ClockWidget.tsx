@@ -8,6 +8,7 @@ import useAuth from "@/context/useAuth";
 import { ClockDisplay } from "@dashwise/ui";
 
 type ClockWidgetProps = {
+  showDate?: boolean;
   format?: "24h" | "12h";
   font?: string;
   weight?: string | number;
@@ -28,6 +29,7 @@ type FontEntry = {
 };
 
 export default function ClockWidget({
+  showDate,
   format,
   font: propFont,
   weight,
@@ -43,7 +45,8 @@ export default function ClockWidget({
 }: ClockWidgetProps) {
   const [time, setTime] = useState("");
   const { user } = useAuth();
-  const { formatTime, timeFormat } = useLocalization();
+  const [date, setDate] = useState("");
+  const { formatTime, timeFormat, locale } = useLocalization();
 
   const [internalFont, setInternalFont] = useState<FontEntry>();
 
@@ -76,8 +79,10 @@ export default function ClockWidget({
 
 
   useEffect(() => {
+    const dateFormatter = showDate ? new Intl.DateTimeFormat(locale, { weekday: "long", month: "long", day: "numeric" }) : null;
     const updateTime = () => {
       const now = new Date();
+      if (dateFormatter) setDate(dateFormatter.format(now));
       const resolvedFormat = format || (timeFormat === "12-hour" ? "12h" : "24h");
       setTime(formatTime(now, { hourCycle: resolvedFormat === "12h" ? "h12" : "h23" }));
     };
@@ -85,7 +90,7 @@ export default function ClockWidget({
     updateTime();
     const timer = setInterval(updateTime, 1000);
     return () => clearInterval(timer);
-  }, [format, formatTime, timeFormat]);
+  }, [format, formatTime, timeFormat, showDate, locale]);
 
   const finalStyle: React.CSSProperties = {
     fontFamily: internalFont?.name !== "Default" ? `"${internalFont?.name}", system-ui` : undefined,
@@ -97,13 +102,16 @@ export default function ClockWidget({
   };
 
   return (
-    <ClockDisplay
-      time={time}
-      className={cn(isPreview ? "text-2xl text-center p-1 leading-none whitespace-nowrap" : "text-6xl text-center p-4 whitespace-nowrap", className)}
-      style={finalStyle}
-      outlineEnabled={outlineEnabled ?? clockAppearance?.outlineEnabled}
-      outlineWidth={outlineWidth ?? clockAppearance?.outlineWidth}
-      outlineColor={outlineColor ?? clockAppearance?.outlineColor}
-    />
+    <>
+      <ClockDisplay
+        time={time}
+        className={cn(isPreview ? "text-2xl text-center p-1 leading-none whitespace-nowrap" : "text-6xl text-center p-4 whitespace-nowrap", className)}
+        style={finalStyle}
+        outlineEnabled={outlineEnabled ?? clockAppearance?.outlineEnabled}
+        outlineWidth={outlineWidth ?? clockAppearance?.outlineWidth}
+        outlineColor={outlineColor ?? clockAppearance?.outlineColor}
+      />
+      {showDate && <div className="mb-3 text-base font-medium text-white/85">{date}</div>}
+    </>
   );
 }

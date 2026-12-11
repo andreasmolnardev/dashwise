@@ -227,7 +227,7 @@ export function PaginatedCarouselViewComponent({
         onScroll={onScroll}
         className="flex overflow-x-auto scrollbar-hide snap-x snap-mandatory gap-1.5"
         style={{
-          touchAction: "pan-x",
+          touchAction: "pan-x pan-y",
           scrollSnapStop: "always",
         }}
       >
@@ -240,7 +240,8 @@ export function PaginatedCarouselViewComponent({
                   ? `repeat(${cols}, max-content)`
                   : `repeat(${cols}, minmax(0, 1fr))`,
                 justifyContent: fitContentColumns ? "space-between" : undefined,
-                columnGap: fitContentColumns ? columnGap : undefined,
+                columnGap,
+                rowGap: fitContentColumns ? undefined : columnGap,
               }}
             >
               {page}
