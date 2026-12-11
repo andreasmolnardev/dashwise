@@ -1,5 +1,6 @@
 "use client"
 
+import { Eye, EyeOff } from "lucide-react"
 import { Link, useNavigate } from "react-router-dom"
 import { useEffect, useRef, useState } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
@@ -28,6 +29,7 @@ export default function LoginCard() {
   const { token, setAuth } = useAuth();
   const { notify } = useNotification();
   const [email, setEmail] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
   const [password, setPassword] = useState("")
   const [totp, setTotp] = useState("")
   const [loginStep, setLoginStep] = useState<"credentials" | "totp">("credentials")
@@ -143,13 +145,14 @@ export default function LoginCard() {
 
 
   return (
-    <Card className="w-full max-w-sm frosted text-foreground backdrop-saturate-90 backdrop-brightness-90">
+    <Card className="auth-card w-full max-w-md frosted text-foreground">
       <CardHeader>
-        <CardTitle>{loginStep === "totp" ? "Verify 2FA Code" : "Welcome back to Dashwise!"}</CardTitle>
+        <img src="/dashwise-icon.svg" className="mb-3 size-11" alt="" />
+        <CardTitle className="text-2xl font-semibold">{loginStep === "totp" ? "Verify your sign-in" : "Welcome back"}</CardTitle>
         <CardDescription className="text-muted-foreground">
           {loginStep === "totp"
             ? "Enter the code from your authenticator app to finish signing in."
-            : "Login using your credentials below."}
+            : "Sign in to your Dashwise dashboard."}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -161,8 +164,8 @@ export default function LoginCard() {
                   <Label htmlFor="email">Email</Label>
                   <Input
                     id="email"
-                    type="email"
-                    placeholder="m@example.com"
+                    type="email" autoComplete="email"
+                    placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="frosted"
@@ -179,36 +182,33 @@ export default function LoginCard() {
                           type="button"
                           className="ml-auto inline-block h-auto p-0 text-sm underline-offset-4 hover:underline"
                         >
-                          Forgot your password?
+                          Forgot password?
                         </Button>
                       </DialogTrigger>
                       <DialogContent className="sm:max-w-[425px] frosted text-foreground">
                         <DialogHeader>
-                          <DialogTitle>Problems Authenticating?</DialogTitle>
-                          <div>
-                            <h3 className="font-semibold">If you're a user...</h3>
-                            <p className="text-(--text-on-frosted)">Contact your admin.</p>
-                          </div>
-                          <div>
-                            <h3 className="font-semibold">If you're an admin...</h3>
-                            <p className="text-(--text-on-frosted)">
-                              Ask your Dashwise administrator to reset your account password.
-                            </p>
-                          </div>
+                          <DialogTitle>Reset your password</DialogTitle>
+                          <DialogDescription>Contact your Dashwise administrator to reset your password.</DialogDescription>
                         </DialogHeader>
                       </DialogContent>
                     </Dialog>
                   </div>
-                  <Input
-                    id="password"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="frosted"
-                    required
-                  />
+                  <div className="relative">
+                    <Input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="frosted pr-12"
+                      required
+                    />
+                    <button type="button" className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-lg"
+                      aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)}>
+                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </button>
+                  </div>
                 </div>
-                <p className="text-sm text-muted-foreground">Or login using Device Code <strong>{deviceCode ?? "connecting..."}</strong></p>
               </>
             ) : (
               <>
@@ -238,22 +238,28 @@ export default function LoginCard() {
           <Button type="submit" className="w-full" disabled={loginMutation.isPending}>
             {loginMutation.isPending
               ? loginStep === "totp" ? "Verifying..." : "Logging in..."
-              : loginStep === "totp" ? "Verify code" : "Login"}
+              : loginStep === "totp" ? "Verify code" : "Sign in"}
           </Button>
         </form>
       </CardContent>
       {loginStep === "credentials" && (
         <CardFooter className="-mt-4 flex-col gap-2">
-          <Button variant="outline" className="w-full frosted">
-            <Link to="/auth/signup">Sign up instead</Link>
+          <Button asChild variant="outline" className="w-full frosted">
+            <Link to="/auth/signup">Create an account</Link>
           </Button>
 
           {enableSSO === true && (
-            <Button variant="outline" className="w-full frosted">
+            <Button asChild variant="outline" className="w-full frosted">
               <a href="/api/v1/auth/sso">Use SSO</a>
             </Button>
           )}
 
+          {deviceCode && (
+            <div className="mt-3 flex w-full items-center justify-between gap-2 border-t border-white/15 pt-4 text-sm">
+              <span>Sign in with device code</span>
+              <strong className="font-mono">{deviceCode}</strong>
+            </div>
+          )}
           {import.meta.env.DEV && (
             <Button
               type="button"

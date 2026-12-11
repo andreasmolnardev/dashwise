@@ -1,4 +1,4 @@
-import defaultWallpaperUrl from "@/assets/dashboard-wallpaper.webp";
+import defaultWallpaperUrl from "@/assets/twilight.svg?no-inline";
 
 interface Config {
   instance_name?: string | undefined;

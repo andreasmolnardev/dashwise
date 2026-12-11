@@ -128,15 +128,15 @@ export default function AppTemplate({
             search: location.search,
             closeMobileSidebar: () => setMobileSidebarOpen(false),
         }}>
-            <div className="relative flex h-dvh overflow-hidden bg-(--surface) text-white backdrop-blur-[5px] backdrop-brightness-85">
-                <div className="hidden md:flex w-65 shrink-0 flex-col p-4 pr-0">
-                    <h1 className="text-4xl font-bold tracking-tight text-balance mb-1 shrink-0">
+            <div className="apps-shell relative flex h-dvh overflow-hidden text-white">
+                <div className="hidden md:flex w-65 shrink-0 flex-col border-r border-white/10 bg-black/10 p-4 pr-0">
+                    <h1 className="text-2xl font-semibold text-balance mb-4 shrink-0">
                         {title}
                     </h1>
                     <div className="flex-1 min-h-0 pr-4">{sidebar}</div>
                 </div>
 
-                <div className={`flex min-w-0 flex-1 flex-col p-4 md:pl-0 gap-4 ${disableScroll ? "overflow-hidden" : "overflow-y-auto"}`}>
+                <div className={`flex min-w-0 flex-1 flex-col p-4 md:p-6 gap-4 ${disableScroll ? "overflow-hidden" : "overflow-y-auto"}`}>
                     <div className="flex items-center justify-between gap-3 md:hidden shrink-0">
                         <button
                             type="button"
@@ -173,7 +173,7 @@ export default function AppTemplate({
                     />
 
                     <aside
-                        className={`frosted absolute left-0 top-0 h-full w-[min(84vw,19rem)] border-r border-white/10 bg-(--surface) p-4 shadow-2xl transition-transform duration-250 ease-out ${
+                        className={`app-drawer frosted absolute left-0 top-0 h-full w-[min(84vw,19rem)] border-r border-white/10 bg-(--surface) p-4 shadow-2xl transition-transform duration-250 ease-out ${
                             mobileSidebarOpen ? "translate-x-0" : "-translate-x-full"
                         }`}
                     >
@@ -349,7 +349,7 @@ export function BottomTab({ dst, icon, title, isRoot, badge }: BottomTabProps) {
             />
             <span
                 className={`text-sm leading-none transition-colors ${
-                    isActive ? "text-white" : "text-white/50 group-hover:text-white"
+                    isActive ? "text-white" : "text-white/80 group-hover:text-white"
                 }`}
             >
                 {title}
@@ -634,7 +634,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
                                 icon="fa6-solid:magnifying-glass"
                                 className="text-sm text-white/40 group-hover:text-primary transition-colors w-4"
                             />
-                            <span className="text-sm text-white/50 group-hover:text-white transition-colors leading-none">
+                            <span className="text-sm text-white/80 group-hover:text-white transition-colors leading-none">
                                 Search
                             </span>
                         </div>
@@ -647,7 +647,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
                             icon="fa6-solid:house"
                             className="text-sm text-white/40 group-hover:text-primary transition-colors w-4"
                         />
-                        <span className="text-sm text-white/50 group-hover:text-white transition-colors w-full leading-none">
+                        <span className="text-sm text-white/80 group-hover:text-white transition-colors w-full leading-none">
                             Go to dashboard
                         </span>
                     </div>

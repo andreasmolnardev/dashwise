@@ -1049,7 +1049,7 @@ export default function CommandBar(
               onKeyDown={handleKeyDown}
               placeholder={clipboardText && !query
                 ? ""
-                : "Search your links, integrations, or press Enter to search the web..."}
+                : "Search links, apps, or the web"}
               autoComplete="off"
               autoCorrect="off"
               autoCapitalize="off"
@@ -1105,7 +1105,7 @@ export default function CommandBar(
                   }}
                   className={
                     active
-                      ? "shrink-0 rounded-full border border-transparent bg-foreground/90 px-3 py-1 text-xs font-medium text-background shadow-sm transition-colors"
+                      ? "shrink-0 rounded-full border border-transparent bg-white px-3 py-1 text-xs font-medium text-slate-950 shadow-sm transition-colors"
                       : "shrink-0 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-foreground/85 transition-colors hover:bg-white/15 hover:text-foreground"
                   }
                 >
@@ -1124,7 +1124,7 @@ export default function CommandBar(
               : "lg:grid-cols-1"
           }`}
         >
-          <div ref={listRef} className="h-full min-h-0 overflow-auto overscroll-contain px-1 pb-14 scrollbar-thin">
+          <div ref={listRef} className="h-full min-h-0 overflow-auto overscroll-contain px-1 scrollbar-visible">
             {actions.map((item, index) => {
               const isSearchAction = item.url === "__search_action__";
               const isBangAction = item.url === "__bang_search__" ||
@@ -1260,13 +1260,13 @@ export default function CommandBar(
             : null}
         </div>
 
-        <section className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/25 via-black/10 to-transparent px-4 pb-2 pt-4">
-          <div className="grid min-h-12 grid-cols-3 items-center text-xs text-foreground/70">
-            <span className="pointer-events-auto inline-flex w-fit items-center gap-2 rounded-full frosted px-3 py-1.5 justify-self-start">
+        <section className="border-t border-white/15 px-3 py-1">
+          <div className="flex min-h-12 items-center justify-between gap-2 text-xs text-foreground/70">
+            <button type="button" onClick={() => setOpen(false)} className="inline-flex items-center gap-2 rounded-full px-3 py-2 hover:bg-white/10">
               <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-white/15 bg-white/[0.06] px-1 text-[10px] text-foreground/80">esc</kbd>
               Close
-            </span>
-            <span className="pointer-events-auto inline-flex w-fit items-center gap-2 rounded-full frosted px-3 py-1.5 justify-self-center">
+            </button>
+            <span className="hidden min-w-0 items-center gap-2 sm:inline-flex">
               <span className="max-w-[34vw] truncate" title={enterActionLabel}>{enterActionLabel}</span>
               <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-white/15 bg-white/[0.06] px-1 text-[10px] text-foreground/80">↵</kbd>
             </span>
@@ -1275,8 +1275,7 @@ export default function CommandBar(
                 <DropdownMenuTrigger asChild>
                   <button type="button" className="pointer-events-auto inline-flex w-fit items-center gap-2 rounded-full frosted px-3 py-1.5 text-foreground/80 transition-colors hover:text-primary justify-self-end">
                     <IconifyIcon icon="glyphs:arrow-external-bold" />
-                    More Actions
-                    <kbd className="inline-flex h-5 items-center justify-center rounded-md border border-white/15 bg-white/[0.06] px-1.5 text-[10px] text-foreground/80">(*)</kbd>
+                    More actions
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="frosted min-w-56 text-foreground">

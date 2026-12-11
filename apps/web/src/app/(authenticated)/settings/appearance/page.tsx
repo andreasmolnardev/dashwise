@@ -29,8 +29,8 @@ export default function AppearanceSettingsPage() {
     <>
       <h1 className="text-3xl font-semibold mb-4">Appearance</h1>
 
-      <div className="content space-y-2">
-        <h2 className="text-xl font-bold">Wallpaper</h2>
+      <div className="appearance-settings space-y-2 text-sm">
+        <h2 className="text-lg font-semibold">Wallpaper</h2>
         <RadioGroup
           value={value}
           onValueChange={(v) => {
@@ -38,18 +38,18 @@ export default function AppearanceSettingsPage() {
             if (v === "upload") setUploadDialogOpen(true);
             if (v === "add-url") setUrlDialogOpen(true);
           }}
-          className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(150px,1fr))] px-2 mb-4"
+          className="grid grid-cols-3 gap-3 mb-5"
         >
           <div>
             <RadioGroupItem id="r1" value="current" className="peer sr-only" />
             <Label
               htmlFor="r1"
-              className="group flex flex-col items-center justify-center rounded-xl outline outline-transparent outline-offset-2 p-3 text-center cursor-pointer frosted text-xl
+              className="group flex flex-col items-center justify-center rounded-xl outline outline-transparent outline-offset-2 p-1 text-center cursor-pointer frosted text-xl
                  peer-data-[state=checked]:outline-(--primary)
                  peer-focus-visible:outline peer-focus-visible:outline-(--primary) h-22"
             >
               <Icon className="group-hover:text-(--primary) transition-colors" icon="fa6-solid:image" />
-              <span className="text-lg">Current</span>
+              <span className="text-sm">Current</span>
             </Label>
           </div>
 
@@ -57,12 +57,12 @@ export default function AppearanceSettingsPage() {
             <RadioGroupItem id="r2" value="upload" className="peer sr-only" />
             <Label
               htmlFor="r2"
-              className="group flex flex-col items-center justify-center rounded-xl outline outline-transparent p-3 text-center cursor-pointer frosted text-xl
+              className="group flex flex-col items-center justify-center rounded-xl outline outline-transparent p-1 text-center cursor-pointer frosted text-xl
                  peer-data-[state=checked]:outline-(--primary)
                  peer-focus-visible:outline peer-focus-visible:outline-(--primary) h-22"
             >
               <Icon className="group-hover:text-(--primary) transition-colors" icon="fa6-solid:upload" />
-              <span className="text-lg">Upload</span>
+              <span className="text-sm">Upload</span>
             </Label>
           </div>
 
@@ -70,12 +70,12 @@ export default function AppearanceSettingsPage() {
             <RadioGroupItem id="r3" value="add-url" className="peer sr-only" />
             <Label
               htmlFor="r3"
-              className="group flex flex-col items-center justify-center rounded-xl outline outline-transparent p-3 text-center cursor-pointer frosted text-xl
+              className="group flex flex-col items-center justify-center rounded-xl outline outline-transparent p-1 text-center cursor-pointer frosted text-xl
                  peer-data-[state=checked]:outline-(--primary)
                  peer-focus-visible:outline peer-focus-visible:outline-(--primary) h-22"
             >
               <Icon className="group-hover:text-(--primary) transition-colors" icon="fa6-solid:paperclip" />
-              <span className="text-lg">Add from URL</span>
+              <span className="text-sm">Add from URL</span>
             </Label>
           </div>
         </RadioGroup>
@@ -101,24 +101,24 @@ export default function AppearanceSettingsPage() {
 
         {showSourceControl && (
           <>
-            <h3 className="text-lg font-medium">Source</h3>
+            <h3 className="text-base font-semibold">Source</h3>
             <WallpaperSourceControl />
           </>
         )}
 
 
-        <h3 className="text-lg font-medium">Wallpaper Filters</h3>
+        <h3 className="text-base font-semibold">Wallpaper filters</h3>
 
         <WallpaperBrightnessSliderComponent />
         <WallpaperBrightnessDarkModeSliderComponent />
         <WallpaperBlurSliderComponent />
 
-        <h2 className="text-xl font-semibold">Theme</h2>
+        <h2 className="text-lg font-semibold">Theme</h2>
 
         {/* Accent color moved to its own component */}
         <ThemeSelectComponent/>
 
-        <h3 className="text-lg font-medium">Clock</h3>
+        <h3 className="text-base font-semibold">Clock</h3>
         <ClockFontSelectionCarousel/>
       </div>
     </>
