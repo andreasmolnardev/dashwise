@@ -509,7 +509,6 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 	mux.Handle("/api/v1/system/retention", systemHandler)
 	mux.Handle("/api/v1/icons/", iconsHandler)
 	mux.Handle("/api/v1/ai/", aiHandler)
-	mux.Handle("/api/v1/integrations/caldav/", calendarHandler)
 	mux.Handle("/api/v1/integrations/caldav/calendars", calendarHandler)
 	mux.Handle("/api/v1/integrations/caldav/events", calendarHandler)
 	mux.Handle("/api/v1/migration/", transferHandler)
