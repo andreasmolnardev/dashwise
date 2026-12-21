@@ -26,6 +26,8 @@ COPY packages/api-types/package.json ./packages/api-types/
 COPY packages/types/package.json ./packages/types/
 COPY packages/integration-example-rest/package.json ./packages/integration-example-rest/
 COPY packages/integrations-sdk/package.json ./packages/integrations-sdk/
+COPY packages/integrations-test-util/package.json ./packages/integrations-test-util/
+COPY packages/ui/package.json ./packages/ui/
 COPY packages/integrations/homeassistant/package.json ./packages/integrations/homeassistant/
 COPY packages/integrations/groovewise/package.json ./packages/integrations/groovewise/
 COPY packages/integrations/jellyfin/package.json ./packages/integrations/jellyfin/

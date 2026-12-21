@@ -17,5 +17,9 @@ pocketbase/pb_data_old/
 .vscode
 dist
 **/dist/
+**/target/
+apps/rune-web/target/
+.cache/
+**/.cache/
 .git/
 .env

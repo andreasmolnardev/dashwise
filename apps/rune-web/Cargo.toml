@@ -1,0 +1,49 @@
+[package]
+name = "dashwise-rune-web"
+version = "0.1.0"
+edition = "2024"
+resolver = "2"
+
+[lib]
+name = "dashwise_rune_web"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "dashwise-rune-web"
+path = "src/main.rs"
+
+[dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "424edab72bdc611a0c85ebbbb119d37034f29a71", default-features = false, features = [
+    "a11y-tree",
+    "cpu-boot",
+    "embedded-fonts",
+    "partial-damage",
+    "retained-paint",
+    "text-edit",
+    "web-browser",
+] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "424edab72bdc611a0c85ebbbb119d37034f29a71", default-features = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+wasm-bindgen = "=0.2.129"
+web-sys = { version = "0.3", features = [
+    "CloseEvent",
+    "Document",
+    "ErrorEvent",
+    "Event",
+    "Headers",
+    "History",
+    "Location",
+    "MessageEvent",
+    "RequestInit",
+    "RequestMode",
+    "Response",
+    "Storage",
+    "WebSocket",
+    "Window",
+] }

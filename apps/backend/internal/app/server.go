@@ -509,7 +509,6 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 	mux.Handle("/api/v1/system/retention", systemHandler)
 	mux.Handle("/api/v1/icons/", iconsHandler)
 	mux.Handle("/api/v1/ai/", aiHandler)
-	mux.Handle("/api/v1/integrations/caldav/", calendarHandler)
 	mux.Handle("/api/v1/integrations/caldav/calendars", calendarHandler)
 	mux.Handle("/api/v1/integrations/caldav/events", calendarHandler)
 	mux.Handle("/api/v1/migration/", transferHandler)
@@ -886,21 +885,38 @@ func initialMigrations() []foundation.Migration {
 func frontend(root string) http.Handler {
 	fileServer := http.FileServer(http.Dir(root))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/api/") {
+		if strings.HasPrefix(r.URL.Path, "/api/") || strings.HasPrefix(r.URL.Path, "/icons/") || r.URL.Path == "/health" {
 			http.NotFound(w, r)
 			return
 		}
 
-		path := filepath.Join(root, filepath.Clean("/"+r.URL.Path))
+		cleanPath := filepath.Clean("/" + r.URL.Path)
+		path := filepath.Join(root, cleanPath)
 		if info, err := os.Stat(path); err == nil && !info.IsDir() {
+			ext := strings.ToLower(filepath.Ext(path))
+			switch ext {
+			case ".wasm":
+				w.Header().Set("Content-Type", "application/wasm")
+			case ".js", ".mjs":
+				w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+			}
+
+			if strings.EqualFold(filepath.Base(path), "index.html") {
+				w.Header().Set("Cache-Control", "no-cache")
+			} else if strings.HasPrefix(cleanPath, "/assets/") || (r.URL.Query().Get("v") != "" && (ext == ".wasm" || ext == ".js" || ext == ".mjs")) {
+				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			}
+
 			fileServer.ServeHTTP(w, r)
 			return
 		}
-		if _, err := os.Stat(filepath.Join(root, "index.html")); err != nil {
+		indexPath := filepath.Join(root, "index.html")
+		if _, err := os.Stat(indexPath); err != nil {
 			http.NotFound(w, r)
 			return
 		}
-		http.ServeFile(w, r, filepath.Join(root, "index.html"))
+		w.Header().Set("Cache-Control", "no-cache")
+		http.ServeFile(w, r, indexPath)
 	})
 }
 

@@ -10,6 +10,9 @@ node_modules
 !.yarn/releases
 !.yarn/versions
 dist/
+apps/rune-web/target/
+.cache/
+apps/backend/.cache/
 
 # editor settings
 .vscode/    
