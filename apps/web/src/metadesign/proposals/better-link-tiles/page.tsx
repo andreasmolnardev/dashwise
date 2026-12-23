@@ -1654,6 +1654,7 @@ export default function BetterLinkTilesProposalPage() {
         </h2>
         <ul className="space-y-1 text-xs text-neutral-500 dark:text-neutral-400">
           <li>• Integrate the real production modals and dialogs into this proposal (edit link tile dialog, edit group dialog, folder editing, and tab bar settings).</li>
+          <li>• Figure out customizable scroll sensitivity for carousel/group swiping (maybe under <code>Settings → General → Accessibility</code>).</li>
         </ul>
       </section>
     </div>
