@@ -1,5 +1,9 @@
 import { lazy } from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
+import { metadesignRoutes } from "./metadesign/routes";
+
+const enableMetadesign =
+  import.meta.env.DEV || import.meta.env.VITE_ENABLE_METADESIGN === "true";
 
 const RootLayout = lazy(() => import("./app/layout"));
 const RootPage = lazy(() => import("./app/page"));
@@ -57,6 +61,7 @@ export const appRouter = createBrowserRouter([
     element: <RootLayout />,
     children: [
       { index: true, element: <RootPage /> },
+      ...(enableMetadesign ? metadesignRoutes : []),
       {
         path: "auth",
         element: <AuthLayout />,

@@ -44,7 +44,9 @@
     "scripts/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    ".metadesign-archive",
+    "src/metadesign/.metadesign-archive"
   ],
   "extends": "../../tsconfig.base.json"
 }

@@ -1036,7 +1036,7 @@ function previewFirstFolderIcons(folderId: string): boolean {
   }
 }
 
-interface LinkTileProps {
+export interface LinkTileProps {
   link: LinkType;
   monitoringDetails: any;
   setEditingLink: (link: LinkType) => void;
@@ -1046,7 +1046,7 @@ interface LinkTileProps {
   isDragging?: boolean;
 }
 
-function LinkTile({
+export function LinkTile({
   link,
   monitoringDetails,
   setEditingLink,

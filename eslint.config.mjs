@@ -12,6 +12,7 @@ export default tseslint.config(
       "**/.next/**",
       "**/node_modules/**",
       "**/coverage/**",
+      "**/.metadesign-archive/**",
       "**/pocketbase/migrations/**",
       "**/pocketbase/pb_data*/**",
       "**/apps/web/public/*.js",
