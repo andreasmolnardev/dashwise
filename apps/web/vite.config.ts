@@ -45,11 +45,12 @@ export default defineConfig({
     },
     proxy: {
       "/api": {
-        target: "http://localhost:3000",
-        changeOrigin: true,
+        target: process.env.DASHWISE_API_TARGET || "http://localhost:3000",
+        changeOrigin: false,
+        ws: true,
       },
       "/icons": {
-        target: "http://localhost:3000",
+        target: process.env.DASHWISE_API_TARGET || "http://localhost:3000",
         changeOrigin: true,
       },
     },

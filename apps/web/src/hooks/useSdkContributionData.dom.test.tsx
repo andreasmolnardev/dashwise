@@ -374,7 +374,7 @@ describe("useSdkContributionData in a mounted client component", () => {
 
     await act(async () => {
       root = createRoot(container as unknown as Parameters<typeof createRoot>[0]);
-      root.render(React.createElement(SdkIntegrationsManager));
+      root.render(React.createElement(SdkIntegrationsManager, { view: "catalog" }));
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
@@ -383,7 +383,7 @@ describe("useSdkContributionData in a mounted client component", () => {
 
     await act(async () => {
       [...container.querySelectorAll("button")]
-        .find((button) => button.textContent?.includes("Install"))
+        .find((button) => button.textContent?.includes("Home Assistant"))
         ?.click();
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
@@ -417,6 +417,7 @@ describe("useSdkContributionData in a mounted client component", () => {
       name: "Living Room",
       config: { url: "http://homeassistant.local:8123", accessToken: "ha-test-secret" },
     });
+    await act(async () => { root.render(React.createElement(SdkIntegrationsManager, { view: "installed" })); });
     expect(container.textContent).toContain("Living Room");
 
     await act(async () => root.unmount());

@@ -22,7 +22,7 @@ let ActivitiesSettings: typeof import("./ActivitiesSettings").default;
 
 beforeAll(async () => {
   dom = new Window({ url: "http://localhost" });
-  for (const [key, value] of Object.entries({ window: dom, document: dom.document, navigator: dom.navigator, HTMLElement: dom.HTMLElement, IS_REACT_ACT_ENVIRONMENT: true })) {
+  for (const [key, value] of Object.entries({ window: dom, document: dom.document, navigator: dom.navigator, HTMLElement: dom.HTMLElement, HTMLFormElement: dom.HTMLFormElement, HTMLInputElement: dom.HTMLInputElement, Event: dom.Event, IS_REACT_ACT_ENVIRONMENT: true })) {
     originalGlobals.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
   }

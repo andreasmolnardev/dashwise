@@ -1,14 +1,14 @@
 import type { WallpaperFilters } from "@dashwise/types/sdk";
 
 export const DEFAULT_WALLPAPER_FILTERS = {
-  blur: 10,
-  brightness: 61,
+  blur: 0,
+  brightness: 100,
   darkModeBrightness: 0,
 } as const;
 
 const BRIGHTNESS_MIN = 50;
 const BRIGHTNESS_MAX = 150;
-const BLUR_MIN = 1;
+const BLUR_MIN = 0;
 const BLUR_MAX = 25;
 
 export type { WallpaperFilters } from "@dashwise/types/sdk";

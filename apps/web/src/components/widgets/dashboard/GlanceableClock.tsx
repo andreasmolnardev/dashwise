@@ -139,6 +139,8 @@ export default function GlanceableClockWidget({ className, params, isPreview, la
     const overrides = Array.isArray(params?.activityOverrides) ? params.activityOverrides : undefined;
     const visibleActivities = (activityQuery.data?.items ?? []).filter((activity) => !overrides || overrides.includes(activity.id));
     return <ActivityClockWidget className={className} layout={params?.layout === "compact" ? "compact" : "default"} maxPills={typeof params?.maxActivities === "number" ? params.maxActivities : 3} clockProps={{
+      showDate: params?.layout !== "compact",
+      className: params?.layout !== "compact" ? "dashboard-time" : undefined,
       font: clockStyle?.defaultFont ?? clockAppearance?.defaultFont,
       weight: clockStyle?.fontWeight, color: clockStyle?.color,
       letterSpacing: clockStyle?.letterSpacing, opacity: clockStyle?.opacity,

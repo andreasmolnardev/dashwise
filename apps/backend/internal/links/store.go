@@ -305,7 +305,7 @@ func (s *Store) HomeCollection(ctx context.Context, ownerID string) (Collection,
 		return Collection{}, err
 	}
 	var c Collection
-	err := s.db.QueryRowContext(ctx, `SELECT id,name,description,icon,type,created_at,updated_at FROM links_collections WHERE owner_id=? AND type='home'`, ownerID).Scan(&c.ID, &c.Name, &c.Description, &c.Icon, &c.Type, &c.Created, &c.Updated)
+	err := s.db.QueryRowContext(ctx, `SELECT id,name,description,icon,type,created_at,updated_at FROM links_collections WHERE owner_id=? AND type='home'`, ownerID).Scan(&c.ID, &c.Name, &c.Description, &c.Icon, &c.Type, (*linkTime)(&c.Created), (*linkTime)(&c.Updated))
 	if err == nil {
 		return c, nil
 	}
@@ -333,7 +333,7 @@ func (s *Store) CreateHomeCollection(ctx context.Context, ownerID string) (Colle
 
 func (s *Store) HomeCollectionExisting(ctx context.Context, ownerID string) (Collection, error) {
 	var c Collection
-	err := s.db.QueryRowContext(ctx, `SELECT id,name,description,icon,type,created_at,updated_at FROM links_collections WHERE owner_id=? AND type='home'`, ownerID).Scan(&c.ID, &c.Name, &c.Description, &c.Icon, &c.Type, &c.Created, &c.Updated)
+	err := s.db.QueryRowContext(ctx, `SELECT id,name,description,icon,type,created_at,updated_at FROM links_collections WHERE owner_id=? AND type='home'`, ownerID).Scan(&c.ID, &c.Name, &c.Description, &c.Icon, &c.Type, (*linkTime)(&c.Created), (*linkTime)(&c.Updated))
 	return c, err
 }
 
@@ -346,7 +346,7 @@ func (s *Store) ListCollections(ctx context.Context, ownerID string) ([]Collecti
 	items := []Collection{}
 	for rows.Next() {
 		var c Collection
-		if err := rows.Scan(&c.ID, &c.Name, &c.Description, &c.Icon, &c.Type, &c.Created, &c.Updated); err != nil {
+		if err := rows.Scan(&c.ID, &c.Name, &c.Description, &c.Icon, &c.Type, (*linkTime)(&c.Created), (*linkTime)(&c.Updated)); err != nil {
 			return nil, err
 		}
 		items = append(items, c)
@@ -728,7 +728,7 @@ func (s *Store) ListTags(ctx context.Context, ownerID string) ([]Tag, error) {
 	items := []Tag{}
 	for rows.Next() {
 		var t Tag
-		if err := rows.Scan(&t.ID, &t.Name, &t.Color, &t.Created, &t.Updated); err != nil {
+		if err := rows.Scan(&t.ID, &t.Name, &t.Color, (*linkTime)(&t.Created), (*linkTime)(&t.Updated)); err != nil {
 			return nil, err
 		}
 		items = append(items, t)
@@ -950,7 +950,7 @@ func (s *Store) RenameHomeGroup(ctx context.Context, ownerID, current, name stri
 
 func (s *Store) collectionByID(ctx context.Context, ownerID, id string) (Collection, error) {
 	var c Collection
-	err := s.db.QueryRowContext(ctx, `SELECT id,name,description,icon,type,created_at,updated_at FROM links_collections WHERE owner_id=? AND id=?`, ownerID, id).Scan(&c.ID, &c.Name, &c.Description, &c.Icon, &c.Type, &c.Created, &c.Updated)
+	err := s.db.QueryRowContext(ctx, `SELECT id,name,description,icon,type,created_at,updated_at FROM links_collections WHERE owner_id=? AND id=?`, ownerID, id).Scan(&c.ID, &c.Name, &c.Description, &c.Icon, &c.Type, (*linkTime)(&c.Created), (*linkTime)(&c.Updated))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Collection{}, ErrNotFound
 	}
@@ -959,7 +959,7 @@ func (s *Store) collectionByID(ctx context.Context, ownerID, id string) (Collect
 func (s *Store) folderByID(ctx context.Context, ownerID, id string) (Folder, error) {
 	var f Folder
 	var tags string
-	err := s.db.QueryRowContext(ctx, `SELECT id,list_id,name,icon,parent_folder_id,position,tags_json,created_at,updated_at FROM links_folders WHERE owner_id=? AND id=?`, ownerID, id).Scan(&f.ID, &f.List, &f.Name, &f.Icon, &f.ParentFolder, &f.Position, &tags, &f.Created, &f.Updated)
+	err := s.db.QueryRowContext(ctx, `SELECT id,list_id,name,icon,parent_folder_id,position,tags_json,created_at,updated_at FROM links_folders WHERE owner_id=? AND id=?`, ownerID, id).Scan(&f.ID, &f.List, &f.Name, &f.Icon, &f.ParentFolder, &f.Position, &tags, (*linkTime)(&f.Created), (*linkTime)(&f.Updated))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Folder{}, ErrNotFound
 	}
@@ -973,7 +973,7 @@ func (s *Store) itemByID(ctx context.Context, ownerID, id string) (Item, error) 
 }
 func (s *Store) tagByID(ctx context.Context, ownerID, id string) (Tag, error) {
 	var t Tag
-	err := s.db.QueryRowContext(ctx, `SELECT id,name,color,created_at,updated_at FROM links_tags WHERE owner_id=? AND id=?`, ownerID, id).Scan(&t.ID, &t.Name, &t.Color, &t.Created, &t.Updated)
+	err := s.db.QueryRowContext(ctx, `SELECT id,name,color,created_at,updated_at FROM links_tags WHERE owner_id=? AND id=?`, ownerID, id).Scan(&t.ID, &t.Name, &t.Color, (*linkTime)(&t.Created), (*linkTime)(&t.Updated))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Tag{}, ErrNotFound
 	}
@@ -993,7 +993,7 @@ type scanner interface{ Scan(...any) error }
 func scanFolder(row scanner) (Folder, error) {
 	var f Folder
 	var tags string
-	err := row.Scan(&f.ID, &f.List, &f.Name, &f.Icon, &f.ParentFolder, &f.Position, &tags, &f.Created, &f.Updated)
+	err := row.Scan(&f.ID, &f.List, &f.Name, &f.Icon, &f.ParentFolder, &f.Position, &tags, (*linkTime)(&f.Created), (*linkTime)(&f.Updated))
 	if err == nil {
 		_ = json.Unmarshal([]byte(tags), &f.Tags)
 	}
@@ -1002,7 +1002,7 @@ func scanFolder(row scanner) (Folder, error) {
 func scanItem(row scanner) (Item, error) {
 	var i Item
 	var tags, secondary string
-	err := row.Scan(&i.ID, &i.URL, &i.Title, &i.IconURL, &i.Description, &i.Collection, &i.Folder, &i.Position, &i.Favorite, &tags, &secondary, &i.Created, &i.Updated)
+	err := row.Scan(&i.ID, &i.URL, &i.Title, &i.IconURL, &i.Description, &i.Collection, &i.Folder, &i.Position, &i.Favorite, &tags, &secondary, (*linkTime)(&i.Created), (*linkTime)(&i.Updated))
 	if err != nil {
 		return Item{}, err
 	}
@@ -1084,4 +1084,23 @@ func newID() (string, error) {
 		return "", err
 	}
 	return hex.EncodeToString(value), nil
+}
+
+// Link timestamps are stored as RFC3339 text in SQLite.
+type linkTime time.Time
+
+func (t *linkTime) Scan(src any) error {
+	switch v := src.(type) {
+	case time.Time:
+		*t = linkTime(v)
+	case string:
+		parsed, err := time.Parse(time.RFC3339Nano, v)
+		if err != nil {
+			return err
+		}
+		*t = linkTime(parsed)
+	default:
+		return fmt.Errorf("invalid link timestamp type %T", src)
+	}
+	return nil
 }

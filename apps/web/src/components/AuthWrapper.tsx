@@ -95,11 +95,11 @@ export default function AuthWrapper({ children }: AuthWrapperProps) {
   }, [user]);
 
   const appearancePreferences = user?.appearancePreferences;
-  const hasAppearancePreferences = Boolean(appearancePreferences);
+
   const backgroundImageUrl = appearancePreferences?.backgroundImageUrl;
 
   useEffect(() => {
-    if (!hasAppearancePreferences) return;
+    let cancelled = false;
 
     const imgUrl = resolveWallpaperSource(backgroundImageUrl, config.default_bg_url);
     const tokenToUse = token;
@@ -114,18 +114,21 @@ export default function AuthWrapper({ children }: AuthWrapperProps) {
         ) {
           if (!tokenToUse) return;
           const blob = await fetchWallpaperBlob(imgUrl, tokenToUse);
+          if (cancelled) return;
           finalUrl = URL.createObjectURL(blob);
           revokeUrl = finalUrl;
         }
 
         const img = new Image();
-        img.src = finalUrl;
+
         img.onload = () => {
+          if (cancelled) return;
           document.body.style.backgroundImage = `url('${finalUrl}')`;
           document.body.style.backgroundSize = "cover";
           document.body.style.backgroundRepeat = "no-repeat";
           document.body.style.backgroundPosition = "center";
         };
+        img.src = finalUrl;
       } catch (err) {
         console.error("Error loading background:", err);
       }
@@ -134,20 +137,21 @@ export default function AuthWrapper({ children }: AuthWrapperProps) {
     loadBackground();
 
     return () => {
+      cancelled = true;
       document.body.style.backgroundImage = "";
       document.body.style.backgroundSize = "";
       document.body.style.backgroundRepeat = "";
       document.body.style.backgroundPosition = "";
       if (revokeUrl) URL.revokeObjectURL(revokeUrl);
     };
-  }, [backgroundImageUrl, hasAppearancePreferences, token]);
+  }, [backgroundImageUrl, token]);
 
 
   if (!token) {
     return null;
   }
 
-  const wallpaperFilters = normalizeWallpaperFilters(user?.appearancePreferences?.wallpaperFilters);
+  const wallpaperFilters = normalizeWallpaperFilters(appearancePreferences?.wallpaperFilters);
   const blur = wallpaperFilters.blur;
   const brightness = wallpaperFilters.brightness;
   const darkModeBrightness = wallpaperFilters.darkModeBrightness;
@@ -161,8 +165,8 @@ export default function AuthWrapper({ children }: AuthWrapperProps) {
       <div
         className={cn("min-h-screen overflow-hidden overscroll-none")}
         style={{
-          backdropFilter: `blur(${blur}px) brightness(${appliedBrightness}%)`,
-          WebkitBackdropFilter: `blur(${blur}px) brightness(${appliedBrightness}%)`,
+          backdropFilter: `var(--wallpaper-preview, blur(${blur}px) brightness(${appliedBrightness}%))`,
+          WebkitBackdropFilter: `var(--wallpaper-preview, blur(${blur}px) brightness(${appliedBrightness}%))`,
         }}
     >
         <ActivityProvider>

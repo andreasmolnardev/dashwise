@@ -511,10 +511,14 @@ export default function DashboardLayoutTemplate({
     useLayoutEffect(() => {
         const el = containerRef.current;
         if (!el) return;
-        if (window.innerWidth >= 768) return;
-        const width = el.clientWidth || window.innerWidth;
-        el.scrollTo({ left: isModern ? 0 : width, behavior: "auto" });
-        setActivePanel(1);
+        const mobile = window.matchMedia("(max-width: 767px)");
+        const centerPanel = () => {
+            el.scrollTo({ left: mobile.matches && !isModern ? el.clientWidth : 0, behavior: "auto" });
+            setActivePanel(1);
+        };
+        centerPanel();
+        mobile.addEventListener("change", centerPanel);
+        return () => mobile.removeEventListener("change", centerPanel);
     }, [pageName, isModern]);
 
     // Track active panel on scroll
@@ -546,6 +550,7 @@ export default function DashboardLayoutTemplate({
         let rafId: number | null = null;
         let timeoutId: number | null = null;
         let startX = 0;
+        let startY = 0;
         let startTime = 0;
         let childScrollable: HTMLElement | null = null;
         let childCanScrollLeft = false;
@@ -568,6 +573,7 @@ export default function DashboardLayoutTemplate({
 
         const onTouchStart = (e: TouchEvent) => {
             startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
             startTime = e.timeStamp;
             childScrollable = findHorizontallyScrollable(e.target as Element);
             if (childScrollable) {
@@ -588,6 +594,7 @@ export default function DashboardLayoutTemplate({
         const onTouchEnd = (e: TouchEvent) => {
             const endX = e.changedTouches[0].clientX;
             const dx = startX - endX;
+            if (Math.abs(dx) < Math.abs(startY - e.changedTouches[0].clientY)) return;
             const dt = Math.max(1, e.timeStamp - startTime);
             const velocity = dx / dt;
 
@@ -1065,7 +1072,7 @@ export default function DashboardLayoutTemplate({
                 key={columnName}
                 id={COLUMN_PANEL_IDS[columnName]}
                 className={`${COLUMN_CLASSNAME[columnName]} ${columnName !== "middle" && !isLoading && sortedEntries.length === 0 && !editing ? "md:invisible md:p-0" : ""}`}
-                style={{ scrollSnapStop: "always", touchAction: "pan-x" }}
+                style={{ scrollSnapStop: "always" }}
             >
                 {isLoading
                     ? (
@@ -1093,12 +1100,12 @@ export default function DashboardLayoutTemplate({
 
     return (
         <>
-            <div className="grid grid-rows-[minmax(0,1fr)_36px] h-dvh pt-5 p-2 overflow-x-hidden text-(--surface-foreground) bg-(--surface)">
+            <div className="dashboard-shell grid grid-rows-[minmax(0,1fr)_auto] h-dvh gap-3 overflow-hidden text-(--surface-foreground) bg-(--surface)">
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}><main
                     id="page-content-container"
                     ref={containerRef}
                     className="
-                    flex snap-x snap-mandatory overflow-x-auto touch-pan-x overflow-y-auto scrollbar-hidden md:scrollbar-auto md:overflow-x-hidden
+                    flex snap-x snap-mandatory overflow-x-auto touch-auto overflow-y-auto scrollbar-hidden md:scrollbar-auto md:overflow-x-hidden
                     md:grid md:grid-cols-[var(--dashboard-columns)] min-h-0 overscroll-none
                 "
                     style={{ ...layoutStyleVars, "--dashboard-columns": isModern ? "15% minmax(0, 1fr) 15%" : `${isLoading || (editing && enabledColumns.includes("left")) || Object.keys(columns?.left ?? {}).length ? "25%" : "0px"} minmax(0, 1fr) ${isLoading || (editing && enabledColumns.includes("right")) || Object.keys(columns?.right ?? {}).length ? "25%" : "0px"}` } as CSSProperties}
@@ -1107,7 +1114,7 @@ export default function DashboardLayoutTemplate({
                 </main></DndContext>
 
                 <BottomNavbar
-                    editing={editing} pageName={pageName} onAdd={() => setAddOpen(true)} onEdit={() => setEditing(true)} onDone={() => setEditing(false)} onEditLayout={() => setLayoutOpen(true)}
+                    showSearch={!hasSearchBarWidget} editing={editing} pageName={pageName} onAdd={() => setAddOpen(true)} onEdit={() => setEditing(true)} onDone={() => setEditing(false)} onEditLayout={() => setLayoutOpen(true)}
                     activePanel={activePanel}
                     columns={isModern ? undefined : columns}
                     onSelectPanel={selectPanel}
@@ -1144,6 +1151,7 @@ interface BottomNavbarProps {
     editing: boolean; pageName?: string; onAdd: () => void; onEdit: () => void; onDone: () => void; onEditLayout: () => void;
     activePanel?: number;
     showPages?: boolean;
+    showSearch: boolean;
     columns?: Record<string, any>;
     onSelectPanel?: (panel: number) => void;
     showSmartFrameButton?: boolean;
@@ -1153,117 +1161,54 @@ interface BottomNavbarProps {
 function BottomNavbar({
     editing, pageName, onAdd, onEdit, onDone, onEditLayout,
     activePanel = 1,
-    showPages = true,
+    showPages = true, showSearch,
     columns,
     onSelectPanel,
     showSmartFrameButton = false,
     manualFramePath = "/frame",
 }: BottomNavbarProps) {
-    const { unreadCount } = useActivity();
-    const [isFullscreen, setIsFullscreen] = useState(() => {
-        return typeof document !== "undefined" && !!document.fullscreenElement;
-    });
-
-    useEffect(() => {
-        const onFullscreenChange = () => {
-            setIsFullscreen(!!document.fullscreenElement);
-        };
-
-        document.addEventListener("fullscreenchange", onFullscreenChange);
-        onFullscreenChange();
-
-        return () => {
-            document.removeEventListener(
-                "fullscreenchange",
-                onFullscreenChange,
-            );
-        };
-    }, []);
-
-    const toggleFullscreen = useCallback(async () => {
-        try {
-            if (document.fullscreenElement) {
-                await document.exitFullscreen();
-                return;
-            }
-
-            await document.documentElement.requestFullscreen();
-        } catch (error) {
-            console.error(error);
-        }
-    }, []);
-
     const hasLeftColumn = columns?.left && Object.keys(columns.left).length > 0;
     const hasRightColumn = columns?.right &&
         Object.keys(columns.right).length > 0;
     const showThreeDots = !!(hasLeftColumn && hasRightColumn);
 
-    const gearStyle = `
-        .gear-rotate { display: inline-block; }
-        .gear-link:hover .gear-rotate { animation: dashwise-rotate-180 600ms ease-in-out forwards; }
-        @keyframes dashwise-rotate-180 { from { transform: rotate(0deg); } to { transform: rotate(180deg); } }
-    `;
-
-    if (editing) return <div id="page-footer" className="frosted animate-in fade-in slide-in-from-bottom-2 duration-200 mb-2 flex h-10 min-w-0 items-center justify-between gap-2 rounded-full px-4">
+    if (editing) return <div id="page-footer" className="frosted animate-in fade-in slide-in-from-bottom-2 duration-200 mx-auto w-full max-w-xl flex h-14 min-w-0 items-center justify-between gap-2 rounded-full px-4">
         <span className="truncate text-sm font-medium">Editing {pageName ?? "home"}</span>
         <div className="flex shrink-0 items-center gap-3 text-sm"><button type="button" aria-label="Add to page" onClick={onAdd} className="flex items-center hover:text-primary transition-colors"><MaterialSymbolsIcon name="add" size={20} /></button><button type="button" className="flex items-center gap-1 hover:text-primary transition-colors" onClick={onEditLayout}><MaterialSymbolsIcon name="grid_view" size={18} />Edit layout</button><button type="button" className="font-medium hover:text-primary transition-colors" onClick={onDone}>Done</button></div>
     </div>;
     return (
         <>
-            <style>{gearStyle}</style>
-            <div
-                className="animate-in fade-in duration-200 grid grid-cols-[1fr_minmax(0,300px)_1fr] gap-2 items-center md:px-0 mb-2"
-                id="page-footer"
-            >
-            <div id="app-details" className="flex min-w-0 items-center justify-self-start gap-0 frosted rounded-full px-3 py-1 w-fit">
-                <QuickLaunchPopover />
-                {showPages && <PagesTabs />}
-            </div>
-
-            <div className="flex justify-center min-w-0">
-                <div className="w-[min(300px,100%)]"><SearchBar useRedirect={false} /></div>
-                <div className="md:hidden fixed left-0 right-0 bottom-6 flex justify-center z-50 pointer-events-none">
-                    <div className="pointer-events-auto bg-transparent px-2 py-1 rounded-full">
-                        <DotIndicator
-                            showThreeDots={showThreeDots}
-                            active={activePanel}
-                            onSelectPanel={onSelectPanel}
-                        />
-                    </div>
+            {showThreeDots && (
+                <div className="fixed inset-x-0 bottom-20 flex justify-center md:hidden">
+                    <DotIndicator showThreeDots active={activePanel} onSelectPanel={onSelectPanel} />
                 </div>
-            </div>
-
-            <ul className="grid grid-flow-col auto-cols-max items-center justify-end gap-2">
-                <li><button type="button" aria-label="Add to page" onClick={onAdd} className="frosted p-2.5 rounded-full group transition-colors duration-200 aspect-square flex items-center justify-center"><MaterialSymbolsIcon name="add" size={20} className="text-foreground group-hover:text-primary transition-colors duration-200" /></button></li>
-                <li><button type="button" aria-label="Edit page" title="Edit page" onClick={onEdit} className="frosted p-2.5 rounded-full group transition-colors duration-200 aspect-square flex items-center justify-center"><MaterialSymbolsIcon name="edit" size={20} className="text-foreground group-hover:text-primary transition-colors duration-200" /></button></li>
-                {showSmartFrameButton && (
-                    <li>
-                        <Link
-                            to={manualFramePath}
-                            className="hidden md:flex frosted p-2.5 rounded-full group transition-colors duration-200 aspect-square items-center justify-center"
-                            title="Open Smart Frame"
-                        >
-                            <MaterialSymbolsIcon
-                                name="desktop_windows" size={20}
-                                className="text-foreground group-hover:text-primary transition-colors duration-200"
-                            />
-                        </Link>
-                    </li>
-                )}
-                <li>
-                    <Link
-                        to="/settings/appearance"
-                        aria-label="Settings"
-                        className="frosted p-2.5 rounded-full gear-link transition-colors duration-200 aspect-square flex items-center justify-center"
-                    >
-                        <MaterialSymbolsIcon
-                            name="settings" size={20}
-                            className="gear-rotate text-foreground group-hover:text-primary transition-colors duration-200"
-                        />
+            )}
+            <nav id="page-footer" aria-label="Dashboard" className="dashboard-dock frosted">
+                <div id="app-details" className="flex min-w-0 items-center gap-2">
+                    <QuickLaunchPopover />
+                    {showPages && <PagesTabs />}
+                </div>
+                {showSearch && <SearchBar useRedirect={false} />}
+                <div className="dock-group hidden sm:flex">
+                    <Link to="/apps/links" title="Links"><MaterialSymbolsIcon name="link" size={21} />Links</Link>
+                    <Link to="/apps/news" title="News"><MaterialSymbolsIcon name="newspaper" size={21} />News</Link>
+                    <Link to="/apps/monitoring" title="Monitoring"><MaterialSymbolsIcon name="monitor_heart" size={21} />Monitoring</Link>
+                </div>
+                <div className="dock-group flex">
+                    <button type="button" aria-label="Add to page" title="Add to page" onClick={onAdd}>
+                        <MaterialSymbolsIcon name="add" size={22} /><span className="hidden lg:inline">Add</span>
+                    </button>
+                    <button type="button" aria-label="Edit page" title="Edit page" onClick={onEdit}>
+                        <MaterialSymbolsIcon name="edit" size={20} />
+                    </button>
+                    {showSmartFrameButton && <Link to={manualFramePath} className="max-md:hidden" title="Open Smart Frame" aria-label="Open Smart Frame">
+                        <MaterialSymbolsIcon name="desktop_windows" size={20} />
+                    </Link>}
+                    <Link to="/settings/appearance" title="Settings" aria-label="Settings">
+                        <MaterialSymbolsIcon name="settings" size={21} />
                     </Link>
-                </li>
-            </ul>
-        </div>
+                </div>
+            </nav>
         </>
     );
 }

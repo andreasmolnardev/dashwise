@@ -1,9 +1,7 @@
 "use client";
 import { Link, useLocation } from "react-router-dom";
-import { usePageConfig } from "@/hooks/usePageConfig";
 import { useEffect, useRef } from "react";
-import { Label } from "@/components/ui/label";
-import { faBell, faBrush, faChartLine, faCircleUser, faCircleXmark, faDisplay, faGridHorizontal, faMagnifyingGlass, faPaperclip, faPuzzlePiece, faSliders } from "@fortawesome/free-solid-svg-icons";
+import { faBell, faBrush, faChartLine, faCircleUser, faCircleXmark, faDisplay, faGridHorizontal, faMagnifyingGlass, faPuzzlePiece, faSliders } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 const navItems = [
@@ -19,58 +17,39 @@ const navItems = [
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
   const pathname = useLocation().pathname;
-  const activeBgRef = useRef<HTMLDivElement | null>(null);
+  const selected = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
-    const activeEl = document.querySelector<HTMLElement>(`.settings-label-div[data-href="${pathname}"]`);
-    if (activeEl && activeBgRef.current) {
-      const { offsetTop, offsetHeight } = activeEl;
-      activeBgRef.current.style.top = offsetTop + "px";
-      activeBgRef.current.style.height = offsetHeight + "px";
-    }
+    selected.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [pathname]);
 
   return (
-    <div className="flex h-dvh bg-(--surface) text-white p-4">
-      <div className="w-[25%]">
-        <h1 className="scroll-m-20 text-4xl font-bold tracking-tight text-balance">Settings</h1>
-
-        <div className="relative flex flex-col h-[calc(100%-35px)] justify-between py-4">
-          <div className="space-y-1">
-            <div
-              ref={activeBgRef}
-              className="frosted-lite-control-active absolute left-0 w-[95%] rounded-md transition-all duration-300"
-              style={{ zIndex: 0 }}
-            />
-
-            {navItems.map((item) => (
-              <Link key={item.href} to={item.href} className="block group">
-                <div
-                  className={`flex items-center space-x-2 p-2 settings-label-div round-md relative ${pathname === item.href ? "font-bold" : ""
-                    }`}
-                  data-href={item.href}
-                >
-                  <FontAwesomeIcon icon={item.icon} className="text-lg group-hover:text-(--primary)" />
-                  <Label>{item.label}</Label>
-                </div>
-              </Link>
-            ))}
-          </div>
-
-          <Link key="/home" to="/home" className="block group">
-            <div
-              className={`flex items-center space-x-2 p-2 settings-label-div round-md relative`}
-              data-href="/home"
-            >
-              <FontAwesomeIcon icon={faCircleXmark} className=" group-hover:text-(--primary)"/>
-              <Label>Close</Label>
-            </div>
-          </Link>
+    <div className="settings-shell flex h-dvh flex-col gap-3 p-3 text-white md:flex-row md:gap-5 md:p-6">
+      <aside className="flex shrink-0 flex-col gap-3 md:w-56 md:py-3">
+        <div className="flex items-center justify-between px-2">
+          <h1 className="text-2xl font-semibold">Settings</h1>
+          <Link to="/home" className="rounded-lg p-2 text-sm hover:bg-white/10 md:hidden">Done</Link>
         </div>
-
-      </div>
-
-      <div className="flex-1 overflow-y-auto">{children}</div>
+        <nav aria-label="Settings" className="scrollbar-hide flex gap-1 overflow-auto md:flex-col">
+          {navItems.map(({ href, label, icon }) => {
+            const active = pathname === href || pathname.startsWith(href + "/");
+            return (
+              <Link key={href} to={href} ref={active ? selected : undefined}
+                aria-current={active ? "page" : undefined}
+                className="flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-white/80 transition-colors hover:bg-white/10 aria-[current=page]:bg-white/15 aria-[current=page]:text-white">
+                <FontAwesomeIcon icon={icon} className="w-5" />
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
+        <Link to="/home" className="mt-auto hidden items-center gap-3 rounded-xl p-3 text-sm hover:bg-white/10 md:flex">
+          <FontAwesomeIcon icon={faCircleXmark} /> Back to dashboard
+        </Link>
+      </aside>
+      <main key={pathname} className="settings-content min-h-0 min-w-0 flex-1 overflow-y-auto rounded-2xl border border-white/15 bg-white/5 p-4 md:p-7">
+        {children}
+      </main>
     </div>
   );
 }

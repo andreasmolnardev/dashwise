@@ -13,7 +13,8 @@ mock.module("../../context/useAuth", () => ({
   default: () => ({ token: "session", user: { searchPreferences: {} } }),
 }));
 mock.module("../../context/ActivityContext", () => ({ useActivity: () => ({ subscribeSdkResources }) }));
-mock.module("../../lib/apiClient", () => ({ getShortcutsAction: async () => { requests++; return []; } }));
+mock.module("../../lib/viewsApi", () => ({ queryResourcesAction: async () => { requests++; return { items: [] }; } }));
+mock.module("../../lib/resourceSearch", () => ({ listResourceShortcuts: async () => [] }));
 mock.module("./CommandBar", () => ({ default: function CommandBar({ open, setOpen }: { open: boolean; setOpen: Dispatch<SetStateAction<boolean>> }) {
   const [pending, setPending] = useState(false);
   useEffect(() => { mounts++; }, []);
@@ -63,13 +64,13 @@ it("defers search until opened and shares one host across triggers and shortcuts
     await settle();
     expect(mounts).toBe(0);
     expect(requests).toBe(0);
-    const trigger = container.querySelector("input")!;
-    await act(async () => { trigger.dispatchEvent(new dom.FocusEvent("focusin", { bubbles: true }) as unknown as FocusEvent); });
+    const trigger = container.querySelector<HTMLButtonElement>('button[aria-label="Open search"]')!;
+    await act(async () => { trigger.click(); });
     await settle();
     expect(container.querySelectorAll('[role="dialog"]').length).toBe(1);
     expect(mounts).toBe(1);
     expect(requests).toBe(1);
-    await act(async () => { container.querySelector("button")!.click(); });
+    await act(async () => { container.querySelector<HTMLButtonElement>('[role="dialog"] button')!.click(); });
     expect(container.querySelector('[role="dialog"]')).toBeNull();
     expect(container.textContent).toContain("Pending action");
     await act(async () => { window.dispatchEvent(new dom.KeyboardEvent("keydown", { key: "k", ctrlKey: true }) as unknown as KeyboardEvent); });
