@@ -1,4 +1,6 @@
+import { Info } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import config from "@/lib/config";
 import { Icon } from "@iconify-icon/react";
@@ -253,11 +255,22 @@ function AccessibilitySettings() {
   return (
     <div className="flex border border-transparent items-center col-span-full p-1.5 rounded-md gap-4">
       <Icon icon="fa6-solid:computer-mouse" />
-      <div className="w-full">
+      <div className="flex w-full items-center gap-1.5">
         <p className="font-medium">Carousel Scroll Sensitivity</p>
-        <p className="text-xs text-white/60">
-          Adjusts how much trackpad or wheel movement is required to switch link pages and groups.
-        </p>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              aria-label="About carousel scroll sensitivity"
+              className="inline-flex items-center justify-center text-white/55 transition-colors hover:text-white focus:outline-none"
+            >
+              <Info className="h-3.5 w-3.5" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>
+            Adjusts how much trackpad or wheel movement is required to switch link pages and groups.
+          </TooltipContent>
+        </Tooltip>
       </div>
       <div className="flex items-center gap-3 min-w-52">
         <Slider
