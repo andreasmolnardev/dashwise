@@ -53,6 +53,43 @@ export type SearchPreferences = {
   [key: string]: JsonValue | undefined;
 };
 
+export interface LinkViewTileOverride {
+  hideLabel?: boolean;
+  tileStyle?: "compact" | "default";
+  showStatusDot?: boolean;
+}
+
+export interface LinkViewFolderOverride {
+  size?: "1x1" | "wide" | "2x2";
+}
+
+export interface LinkViewGroupMeta {
+  label?: string;
+  description?: string;
+  icon?: string;
+  emoji?: string;
+}
+
+export interface LinkViewPreferences {
+  tabStyle?: "sliding-pill" | "secondary-pill" | "tab-switcher" | "underline" | "icon-only" | "hidden";
+  tabContent?: "label" | "icon-label";
+  iconKind?: "material" | "emoji";
+  defaultTileStyle?: "compact" | "default";
+  gridGapPx?: number;
+  carouselDirection?: "horizontal" | "vertical";
+  threeRowsIconOnly?: boolean;
+  folderBox?: boolean;
+  statusDotInset?: number;
+  tileOverrides?: Record<string, LinkViewTileOverride>;
+  folderOverrides?: Record<string, LinkViewFolderOverride>;
+  groupMeta?: Record<string, LinkViewGroupMeta>;
+  groupOrder?: string[];
+}
+
+export interface AccessibilityPreferences {
+  carouselScrollSensitivity?: number;
+}
+
 export type AuthUserRecord = Partial<{
   id: string;
   email: string;
@@ -63,6 +100,8 @@ export type AuthUserRecord = Partial<{
   screensaverPreferences: Record<string, unknown>;
   searchPreferences: SearchPreferences;
   newsPreferences: Record<string, JsonValue>;
+  linkViewPreferences: LinkViewPreferences;
+  accessibilityPreferences: AccessibilityPreferences;
   verified: boolean;
   externalOnly: boolean;
   created: string;

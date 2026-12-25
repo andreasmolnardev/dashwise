@@ -159,7 +159,7 @@ export default function SignupCard() {
         </form>
       </CardContent>
       <CardFooter className="flex-col gap-2">
-        <Button variant="outline" className="w-full">
+        <Button asChild variant="outline" className="w-full">
           <Link to="/auth/login">Login instead</Link>
         </Button>
       </CardFooter>

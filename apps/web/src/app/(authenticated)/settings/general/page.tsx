@@ -1,3 +1,4 @@
+import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import config from "@/lib/config";
 import { Icon } from "@iconify-icon/react";
@@ -223,8 +224,61 @@ export default function GeneralSettingsPage() {
 
       <h3 className="text-lg font-medium">Localization</h3>
       <LocalizationSettings />
+
+      <h2 className="text-xl font-semibold pt-2">Accessibility</h2>
+      <AccessibilitySettings />
     </div>
   </>;
+}
+
+function AccessibilitySettings() {
+  const { user, updateUserProperty } = useAuth();
+  const savedSensitivity =
+    typeof user?.accessibilityPreferences?.carouselScrollSensitivity === "number"
+      ? user.accessibilityPreferences.carouselScrollSensitivity
+      : 1;
+  const [sensitivity, setSensitivity] = useState<number>(savedSensitivity);
+
+  useEffect(() => {
+    setSensitivity(savedSensitivity);
+  }, [savedSensitivity]);
+
+  async function handleSave(next: number) {
+    await updateUserProperty("accessibilityPreferences", {
+      ...(user?.accessibilityPreferences || {}),
+      carouselScrollSensitivity: next,
+    });
+  }
+
+  return (
+    <div className="flex border border-transparent items-center col-span-full p-1.5 rounded-md gap-4">
+      <Icon icon="fa6-solid:computer-mouse" />
+      <div className="w-full">
+        <p className="font-medium">Carousel Scroll Sensitivity</p>
+        <p className="text-xs text-white/60">
+          Adjusts how much trackpad or wheel movement is required to switch link pages and groups.
+        </p>
+      </div>
+      <div className="flex items-center gap-3 min-w-52">
+        <Slider
+          min={0.5}
+          max={2}
+          step={0.1}
+          value={[sensitivity]}
+          onValueChange={([v]) => {
+            if (typeof v === "number") setSensitivity(v);
+          }}
+          onValueCommit={([v]) => {
+            if (typeof v === "number") void handleSave(v);
+          }}
+          className="flex-1"
+        />
+        <span className="min-w-10 text-right font-mono text-xs text-white/80">
+          {sensitivity.toFixed(1)}×
+        </span>
+      </div>
+    </div>
+  );
 }
 
 function LocalizationSettings() {

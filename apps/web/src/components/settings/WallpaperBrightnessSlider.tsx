@@ -26,13 +26,22 @@ export default function WallpaperBrightnessSliderComponent({ className }: { clas
     setPercent(brightnessToPercent(filters.brightness));
   }, [user, config]);
 
+  useEffect(() => {
+    return () => {
+      document.body.style.removeProperty("--wallpaper-preview");
+    };
+  }, []);
+
   function handlePreview(value: number) {
     const appearance = user?.appearancePreferences || config?.appearance;
     const filters = normalizeWallpaperFilters(appearance?.wallpaperFilters);
     const blur = filters.blur;
     const darkModeBrightness = darkModeBrightnessToPercent(filters.darkModeBrightness);
     const appliedBrightness = Math.max(0, value - darkModeBrightness);
-    document.body.style.backdropFilter = `brightness(${appliedBrightness}%) blur(${blur}px)`;
+    document.body.style.setProperty(
+      "--wallpaper-preview",
+      `blur(${blur}px) brightness(${appliedBrightness}%)`,
+    );
   }
 
   async function handleSave(value: number) {
@@ -53,6 +62,7 @@ export default function WallpaperBrightnessSliderComponent({ className }: { clas
     } catch (err) {
       console.error("Error updating brightness:", err);
     } finally {
+      document.body.style.removeProperty("--wallpaper-preview");
       setSaving(false);
     }
   }
@@ -80,7 +90,6 @@ export default function WallpaperBrightnessSliderComponent({ className }: { clas
             setPercent(v);
             const newValue = percentToBrightness(v);
             handlePreview(newValue);
-            handleSave(newValue);
           }}
           onValueCommit={([v]) => {
             const newValue = percentToBrightness(v);
@@ -107,13 +116,22 @@ export function WallpaperBrightnessDarkModeSliderComponent({ className }: { clas
     setPercent(darkModeBrightnessToPercent(filters.darkModeBrightness));
   }, [user, config]);
 
+  useEffect(() => {
+    return () => {
+      document.body.style.removeProperty("--wallpaper-preview");
+    };
+  }, []);
+
   function handlePreview(value: number) {
     const appearance = user?.appearancePreferences || config?.appearance;
     const filters = normalizeWallpaperFilters(appearance?.wallpaperFilters);
     const blur = filters.blur;
     const brightness = filters.brightness;
     const appliedBrightness = Math.max(0, brightness - value);
-    document.body.style.backdropFilter = `brightness(${appliedBrightness}%) blur(${blur}px)`;
+    document.body.style.setProperty(
+      "--wallpaper-preview",
+      `blur(${blur}px) brightness(${appliedBrightness}%)`,
+    );
   }
 
   async function handleSave(value: number) {
@@ -134,6 +152,7 @@ export function WallpaperBrightnessDarkModeSliderComponent({ className }: { clas
     } catch (err) {
       console.error("Error updating dark mode brightness:", err);
     } finally {
+      document.body.style.removeProperty("--wallpaper-preview");
       setSaving(false);
     }
   }
@@ -159,7 +178,6 @@ export function WallpaperBrightnessDarkModeSliderComponent({ className }: { clas
           onValueChange={([v]) => {
             setPercent(v);
             handlePreview(v);
-            handleSave(v);
           }}
           onValueCommit={([v]) => {
             handleSave(v);

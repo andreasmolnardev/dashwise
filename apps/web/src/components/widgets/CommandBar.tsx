@@ -1262,10 +1262,14 @@ export default function CommandBar(
 
         <section className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/25 via-black/10 to-transparent px-4 pb-2 pt-4">
           <div className="grid min-h-12 grid-cols-3 items-center text-xs text-foreground/70">
-            <span className="pointer-events-auto inline-flex w-fit items-center gap-2 rounded-full frosted px-3 py-1.5 justify-self-start">
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="pointer-events-auto inline-flex w-fit items-center gap-2 rounded-full frosted px-3 py-1.5 justify-self-start transition-colors hover:text-foreground"
+            >
               <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-white/15 bg-white/[0.06] px-1 text-[10px] text-foreground/80">esc</kbd>
               Close
-            </span>
+            </button>
             <span className="pointer-events-auto inline-flex w-fit items-center gap-2 rounded-full frosted px-3 py-1.5 justify-self-center">
               <span className="max-w-[34vw] truncate" title={enterActionLabel}>{enterActionLabel}</span>
               <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-white/15 bg-white/[0.06] px-1 text-[10px] text-foreground/80">↵</kbd>

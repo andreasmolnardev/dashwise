@@ -244,12 +244,12 @@ export default function LoginCard() {
       </CardContent>
       {loginStep === "credentials" && (
         <CardFooter className="-mt-4 flex-col gap-2">
-          <Button variant="outline" className="w-full frosted">
+          <Button asChild variant="outline" className="w-full frosted">
             <Link to="/auth/signup">Sign up instead</Link>
           </Button>
 
           {enableSSO === true && (
-            <Button variant="outline" className="w-full frosted">
+            <Button asChild variant="outline" className="w-full frosted">
               <a href="/api/v1/auth/sso">Use SSO</a>
             </Button>
           )}

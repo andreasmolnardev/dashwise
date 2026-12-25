@@ -507,14 +507,23 @@ export default function DashboardLayoutTemplate({
         };
     }, [pageName, subscribePageWidgets, token]);
 
-    // Start each dashboard page on its center panel on mobile.
+    // Start each dashboard page on its center panel on mobile, and re-center when crossing 768px.
     useLayoutEffect(() => {
         const el = containerRef.current;
         if (!el) return;
-        if (window.innerWidth >= 768) return;
-        const width = el.clientWidth || window.innerWidth;
-        el.scrollTo({ left: isModern ? 0 : width, behavior: "auto" });
-        setActivePanel(1);
+        const mobile = window.matchMedia("(max-width: 767px)");
+        const centerPanel = () => {
+            const left = mobile.matches && !isModern ? (el.clientWidth || window.innerWidth) : 0;
+            el.scrollTo({ left, behavior: "auto" });
+            setActivePanel(1);
+        };
+        if (mobile.matches) {
+            centerPanel();
+        }
+        mobile.addEventListener("change", centerPanel);
+        return () => {
+            mobile.removeEventListener("change", centerPanel);
+        };
     }, [pageName, isModern]);
 
     // Track active panel on scroll
