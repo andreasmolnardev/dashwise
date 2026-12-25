@@ -22,6 +22,8 @@ type EditIntegrationEnvironmentDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   integrationName: string;
+  integrationType?: "plugin" | "caldav";
+  caldavDetails?: { url?: string; username?: string; hasPassword?: boolean } | null;
   visibleEnvFields: EnvDefinition[];
   environmentValues: Record<string, string>;
   onEnvironmentValueChange: (key: string, value: string) => void;
@@ -34,6 +36,8 @@ export function EditIntegrationEnvironmentDialog({
   open,
   onOpenChange,
   integrationName,
+  integrationType,
+  caldavDetails,
   visibleEnvFields,
   environmentValues,
   onEnvironmentValueChange,
@@ -52,6 +56,20 @@ export function EditIntegrationEnvironmentDialog({
         </DialogHeader>
 
         <div className="space-y-4 py-2">
+          {integrationType === "caldav" && caldavDetails && (
+            <div className="space-y-2 rounded-lg border border-white/10 bg-background/60 p-3 text-sm">
+              <div className="text-xs font-medium text-muted-foreground">Calendar Integration Details</div>
+              <div className="grid grid-cols-[100px_1fr] gap-y-1.5 text-xs">
+                <span className="text-muted-foreground">Server URL</span>
+                <span className="truncate font-mono text-foreground">{caldavDetails.url || "—"}</span>
+                <span className="text-muted-foreground">Username</span>
+                <span className="truncate text-foreground">{caldavDetails.username || "—"}</span>
+                <span className="text-muted-foreground">Password</span>
+                <span className="text-foreground">{caldavDetails.hasPassword ? "Configured" : "Not set"}</span>
+              </div>
+            </div>
+          )}
+
           {visibleEnvFields.length ? (
             <div className="space-y-3 max-h-[50dvh] overflow-y-scroll">
               {visibleEnvFields.map((field) => (

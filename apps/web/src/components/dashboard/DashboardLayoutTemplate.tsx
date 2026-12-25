@@ -36,6 +36,8 @@ type WidgetMenuState = {
     size: WidgetSize;
     blurred: boolean;
     menuOpen: boolean;
+    resizing?: boolean;
+    customHeight?: number;
 };
 
 function hasWidgetProperties(config: Record<string, any>) {
@@ -757,7 +759,7 @@ export default function DashboardLayoutTemplate({
     const resizeWidget = (baseKey: string) => {
         updateWidgetMenuState(baseKey, (current) => ({
             ...current,
-            size: current.size === "auto" ? "compact" : current.size === "compact" ? "tall" : "auto",
+            resizing: !current.resizing,
         }));
     };
 
@@ -816,22 +818,99 @@ export default function DashboardLayoutTemplate({
             <div
                 key={baseKey}
                 ref={ref}
-                className={[wrapperClass, "group/widget-menu relative", sizeClass].filter(Boolean).join(" ")}
+                className={[
+                    wrapperClass,
+                    "group/widget-menu relative",
+                    state.customHeight ? "" : sizeClass,
+                    state.resizing ? "ring-1 ring-primary/60 rounded-xl" : "",
+                ].filter(Boolean).join(" ")}
                 style={{
                     ...style,
-                    ...(maxHeight
-                        ? { maxHeight, overflowY: "auto" }
-                        : {}),
+                    ...(state.customHeight
+                        ? { height: `${state.customHeight}px`, overflowY: "auto" }
+                        : maxHeight
+                            ? { maxHeight, overflowY: "auto" }
+                            : {}),
                 }}
             >
                 <div
                     id={privacySourceId}
                     key={state.refreshVersion}
-                    className={state.size === "auto" ? undefined : "h-full"}
+                    className={state.size === "auto" && !state.customHeight ? undefined : "h-full"}
                     style={{ visibility: isBlurred ? "hidden" : undefined }}
                 >
                     {children}
                 </div>
+                {state.resizing && (
+                    <>
+                        <div className="absolute right-11 top-2 z-30 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/70 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md">
+                            {state.customHeight ? (
+                                <span className="font-mono text-white/75">{state.customHeight}px</span>
+                            ) : (
+                                <span className="text-white/75">Drag corner</span>
+                            )}
+                            {state.customHeight && (
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        updateWidgetMenuState(baseKey, (c) => ({
+                                            ...c,
+                                            customHeight: undefined,
+                                        }))
+                                    }
+                                    className="text-white/60 hover:text-white"
+                                >
+                                    Reset
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    updateWidgetMenuState(baseKey, (c) => ({
+                                        ...c,
+                                        resizing: false,
+                                    }))
+                                }
+                                className="text-primary hover:underline"
+                            >
+                                Done
+                            </button>
+                        </div>
+                        <button
+                            type="button"
+                            aria-label="Drag to resize widget"
+                            title="Drag to resize widget"
+                            onPointerDown={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                const container = e.currentTarget.parentElement;
+                                const startY = e.clientY;
+                                const startHeight =
+                                    state.customHeight ??
+                                    container?.getBoundingClientRect().height ??
+                                    240;
+                                const onMove = (moveEvent: PointerEvent) => {
+                                    const nextHeight = Math.round(
+                                        Math.min(720, Math.max(120, startHeight + (moveEvent.clientY - startY))),
+                                    );
+                                    updateWidgetMenuState(baseKey, (c) => ({
+                                        ...c,
+                                        customHeight: nextHeight,
+                                    }));
+                                };
+                                const onUp = () => {
+                                    window.removeEventListener("pointermove", onMove);
+                                    window.removeEventListener("pointerup", onUp);
+                                };
+                                window.addEventListener("pointermove", onMove);
+                                window.addEventListener("pointerup", onUp);
+                            }}
+                            className="absolute bottom-1.5 right-1.5 z-30 flex h-6 w-6 cursor-nwse-resize items-center justify-center rounded-md border border-white/20 bg-black/60 text-white shadow-md backdrop-blur-md transition-colors hover:bg-black/80"
+                        >
+                            <MaterialSymbolsIcon name="south_east" size={14} />
+                        </button>
+                    </>
+                )}
                 {darkenOnMenu && state.menuOpen && (
                     <div className="pointer-events-none absolute inset-0 z-10 rounded-xl bg-black/50" />
                 )}

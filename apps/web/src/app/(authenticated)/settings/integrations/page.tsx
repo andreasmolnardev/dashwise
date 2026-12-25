@@ -1059,6 +1059,17 @@ export default function IntegrationsModularSettingsPage() {
         open={editEnvironmentDialogOpen}
         onOpenChange={handleEditEnvironmentOpenChange}
         integrationName={integrations.find((item) => item.id === editingEnvironmentId)?.name ?? "integration"}
+        integrationType={integrations.find((item) => item.id === editingEnvironmentId)?.type}
+        caldavDetails={(() => {
+          const active = integrations.find((item) => item.id === editingEnvironmentId);
+          if (!active || active.type !== "caldav") return null;
+          const cfg = active.config ?? {};
+          return {
+            url: typeof cfg.url === "string" ? cfg.url : undefined,
+            username: typeof cfg.username === "string" ? cfg.username : undefined,
+            hasPassword: Boolean(cfg.password || active.environment?.PASSWORD || active.environment?.CALDAV_PASSWORD),
+          };
+        })()}
         visibleEnvFields={buildEnvDefinitions(
           integrations.find((item) => item.id === editingEnvironmentId)?.config ?? {}
         ).filter((definition) => !definition.userHidden)}
