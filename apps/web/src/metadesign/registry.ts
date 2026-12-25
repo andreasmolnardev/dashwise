@@ -179,6 +179,13 @@ export const metadesignProposals: MetadesignProposalEntry[] = [
     status: "draft",
     load: () => import("./proposals/better-link-tiles/page"),
   },
+  {
+    slug: "edit-link-modal",
+    title: "Edit Link Modal",
+    description: "Always-open exploration of compact header, tabbed, and split-inspector layouts for editing links.",
+    status: "draft",
+    load: () => import("./proposals/edit-link-modal/page"),
+  },
 ];
 
 export function getMetadesignComponent(slug: string): MetadesignComponentEntry | undefined {

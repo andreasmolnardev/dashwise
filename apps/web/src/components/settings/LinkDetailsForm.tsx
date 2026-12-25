@@ -71,6 +71,12 @@ interface LinkDetailsFormProps {
   link?: LinkType;
   onClose?: () => void | Promise<void>;
   preselectOpenedGroup?: string;
+  renderPreview?: (preview: {
+    name: string;
+    url: string;
+    iconUrl: string;
+    statusCheck: boolean;
+  }) => React.ReactNode;
   onOptimisticSave?: (
     link: {
       id: string;
@@ -89,6 +95,7 @@ export default function LinkDetailsForm({
   link,
   onClose,
   preselectOpenedGroup,
+  renderPreview,
   onOptimisticSave,
 }: LinkDetailsFormProps) {
   const { token, withAuth } = useAuth();
@@ -677,17 +684,28 @@ export default function LinkDetailsForm({
           <p className="text-xs text-gray-400 mb-1">
             Preview {isEditing && "(Editing)"}
           </p>
-          <div className="group flex flex-col items-center justify-between space-y-2 frosted rounded-2xl p-2 min-h-18 w-30 mx-auto">
-            {icon?.url ? (
-              <AppIcon
-                source={icon.url}
-                alt={icon?.name ?? "Custom Icon"}
-                className="h-8.75 w-8.75 text-foreground group-hover:text-primary transition-colors"
-                imageClassName="object-contain"
-              />
-            ) : null}
-            <span className="text-sm text-white">{name || "Link name"}</span>
-          </div>
+          {renderPreview ? (
+            <div className="flex justify-center pt-1">
+              {renderPreview({
+                name: name || "Link name",
+                url,
+                iconUrl: icon?.url ?? "",
+                statusCheck,
+              })}
+            </div>
+          ) : (
+            <div className="group flex flex-col items-center justify-between space-y-2 frosted rounded-2xl p-2 min-h-18 w-30 mx-auto">
+              {icon?.url ? (
+                <AppIcon
+                  source={icon.url}
+                  alt={icon?.name ?? "Custom Icon"}
+                  className="h-8.75 w-8.75 text-foreground group-hover:text-primary transition-colors"
+                  imageClassName="object-contain"
+                />
+              ) : null}
+              <span className="text-sm text-white">{name || "Link name"}</span>
+            </div>
+          )}
         </div>
       </section>
 

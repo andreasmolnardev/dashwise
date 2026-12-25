@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { RotateCcw, Settings } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -17,6 +16,8 @@ import { MaterialSymbolsIcon, SlidingPillTabs } from "@dashwise/ui";
 import TabSwitcher from "@/components/common/TabSwitcher";
 import { LinkTile } from "@/components/widgets/LinkView";
 import { ShowcaseFrame, ShowcaseSegmentedControl } from "../../components/ShowcaseFrame";
+
+const LinkDetailsForm = lazy(() => import("@/components/settings/LinkDetailsForm"));
 import {
   BETTER_LINK_FOLDERS_FIXTURES,
   BETTER_LINK_GROUP_META,
@@ -450,11 +451,13 @@ function BeforeGrid({ tileStyle }: { tileStyle: TileStyle }) {
 
 function AfterGrid({
   tileStyle,
+  onChangeTileStyle,
   config,
   viewConfig,
   onChangeViewConfig,
 }: {
   tileStyle: TileStyle;
+  onChangeTileStyle: (next: TileStyle) => void;
   config: LinkTileProposalConfig;
   viewConfig: LinkViewProposalConfig;
   onChangeViewConfig: (patch: Partial<LinkViewProposalConfig>) => void;
@@ -480,11 +483,6 @@ function AfterGrid({
   const [carouselPage, setCarouselPage] = useState<number>(0);
   const [linksState, setLinksState] = useState(() => BETTER_LINK_TILES_FIXTURES);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editTitle, setEditTitle] = useState("");
-  const [editUrl, setEditUrl] = useState("");
-  const [editGroup, setEditGroup] = useState("Infrastructure");
-  const [editStatusCheck, setEditStatusCheck] = useState(false);
-  const [editShowLabel, setEditShowLabel] = useState(true);
   const [hiddenLabelIds, setHiddenLabelIds] = useState<Record<string, boolean>>({});
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverZone, setDragOverZone] = useState<"prev" | "next" | null>(null);
@@ -537,34 +535,44 @@ function AfterGrid({
   const openEditModal = (item: (typeof BETTER_LINK_TILES_FIXTURES)[number]) => {
     const id = item.link.id ?? "";
     setEditingId(id || null);
-    setEditTitle(item.link.title || item.link.name || "");
-    setEditUrl(item.link.url || "");
-    setEditGroup(item.link.collection || "Infrastructure");
-    setEditStatusCheck(Boolean(item.link.statusCheck));
-    setEditShowLabel(!hiddenLabelIds[id]);
   };
 
-  const saveEditModal = () => {
-    if (!editingId) return;
-    setHiddenLabelIds((prev) => ({ ...prev, [editingId]: !editShowLabel }));
+  const editingItem = editingId
+    ? linksState.find((item) => item.link.id === editingId) ?? null
+    : null;
+
+  const handleOptimisticLinkSave = (
+    saved: {
+      id: string;
+      title: string;
+      url: string;
+      iconUrl: string;
+      collection: string;
+      folder?: string;
+      statusCheck?: boolean;
+    },
+    mode: "create" | "update",
+  ) => {
+    if (mode !== "update") return;
     setLinksState((prev) =>
       prev.map((item) =>
-        item.link.id === editingId
+        item.link.id === saved.id
           ? {
               ...item,
               link: {
                 ...item.link,
-                title: editTitle.trim() || item.link.title,
-                name: editTitle.trim() || item.link.name,
-                url: editUrl.trim() || item.link.url,
-                collection: editGroup,
-                statusCheck: editStatusCheck,
+                title: saved.title || item.link.title,
+                name: saved.title || item.link.name,
+                url: saved.url || item.link.url,
+                iconUrl: saved.iconUrl || item.link.iconUrl,
+                collection: saved.collection || item.link.collection,
+                folder: saved.folder,
+                statusCheck: saved.statusCheck,
               },
             }
           : item,
       ),
     );
-    setEditingId(null);
   };
 
   const reorderGroupTab = (from: string, to: string) => {
@@ -1081,10 +1089,10 @@ function AfterGrid({
           <button
             type="button"
             onClick={() => setTabSettingsOpen(true)}
-            aria-label="Edit group tab bar style"
+            aria-label="Edit Link View"
             aria-hidden={!viewConfig.pageEditMode}
             tabIndex={viewConfig.pageEditMode ? 0 : -1}
-            title="Tab bar style settings"
+            title="Edit Link View"
             className={`absolute right-0 top-1/2 flex h-7 w-7 -translate-y-1/2 shrink-0 items-center justify-center rounded-md bg-transparent text-white/55 transition-[opacity,transform,background-color,color] duration-250 ease-out hover:bg-white/10 hover:text-white ${
               viewConfig.pageEditMode
                 ? "pointer-events-auto scale-100 opacity-100"
@@ -1233,70 +1241,64 @@ function AfterGrid({
         </div>
       )}
 
-      <Dialog open={editingId !== null} onOpenChange={(open) => { if (!open) setEditingId(null); }}>
-        <DialogContent className="frosted border-white/15 text-foreground sm:max-w-md">
+      <Dialog
+        open={editingItem !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditingId(null);
+        }}
+      >
+        <DialogContent className="frosted text-foreground max-w-2xl">
           <DialogHeader>
-            <DialogTitle>edit link tile</DialogTitle>
-            <DialogDescription>
-              preview changes live in the proposal grid (right-click any tile).
-            </DialogDescription>
+            <DialogTitle>Edit Link</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="md-tile-title">title</Label>
-              <Input
-                id="md-tile-title"
-                value={editTitle}
-                onChange={(e) => setEditTitle(e.target.value)}
-                placeholder="Proxmox VE"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="md-tile-url">url</Label>
-              <Input
-                id="md-tile-url"
-                value={editUrl}
-                onChange={(e) => setEditUrl(e.target.value)}
-                placeholder="https://service.local"
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <Label>group</Label>
-              <ShowcaseSegmentedControl
-                label="Link group"
-                value={editGroup}
-                onValueChange={setEditGroup}
-                options={[
-                  { value: "Infrastructure", label: "Infrastructure" },
-                  { value: "Media", label: "Media" },
-                ]}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="md-tile-status">status dot</Label>
-              <Switch
-                id="md-tile-status"
-                checked={editStatusCheck}
-                onCheckedChange={setEditStatusCheck}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="md-tile-show-label">show label</Label>
-              <Switch
-                id="md-tile-show-label"
-                checked={editShowLabel}
-                onCheckedChange={setEditShowLabel}
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setEditingId(null)}>
-              cancel
-            </Button>
-            <Button size="sm" onClick={saveEditModal}>
-              save
-            </Button>
-          </DialogFooter>
+          <Suspense fallback={<p className="text-sm text-muted-foreground">Loading link editor…</p>}>
+            <LinkDetailsForm
+              link={
+                editingItem
+                  ? {
+                      id: editingItem.link.id,
+                      name: editingItem.link.title || editingItem.link.name,
+                      url: editingItem.link.url,
+                      icon: editingItem.link.iconUrl,
+                      linkGroup: editingItem.link.collection,
+                      folder: editingItem.link.folder,
+                      statusCheck: editingItem.link.statusCheck,
+                    }
+                  : undefined
+              }
+              renderPreview={(preview) => {
+                if (!editingItem) return null;
+                const id = editingItem.link.id ?? "";
+                return (
+                  <LinkTileVariantB
+                    link={{
+                      ...editingItem.link,
+                      title: preview.name,
+                      name: preview.name,
+                      url: preview.url,
+                      iconUrl: preview.iconUrl,
+                      statusCheck: preview.statusCheck,
+                    }}
+                    style={getTileStyle(id)}
+                    config={config}
+                    editMode
+                    alwaysShowControls
+                    labelHidden={Boolean(hiddenLabelIds[id])}
+                    onToggleLabelHidden={() =>
+                      setHiddenLabelIds((prev) => ({ ...prev, [id]: !prev[id] }))
+                    }
+                    onChangeStyle={(next) =>
+                      setTileStyleOverrides((prev) => ({ ...prev, [id]: next }))
+                    }
+                    monitoringDetails={BETTER_LINK_TILES_MONITORING}
+                    navigate={() => {}}
+                  />
+                );
+              }}
+              onClose={() => setEditingId(null)}
+              onOptimisticSave={handleOptimisticLinkSave}
+            />
+          </Suspense>
         </DialogContent>
       </Dialog>
 
@@ -1306,16 +1308,16 @@ function AfterGrid({
           if (!open) setEditingGroupId(null);
         }}
       >
-        <DialogContent className="frosted border-white/15 text-foreground sm:max-w-md">
+        <DialogContent
+          aria-describedby={undefined}
+          className="frosted border-white/15 text-foreground sm:max-w-md"
+        >
           <DialogHeader>
-            <DialogTitle>edit group</DialogTitle>
-            <DialogDescription>
-              customize this group&apos;s title, description, icon, and emoji (right-click any group tab).
-            </DialogDescription>
+            <DialogTitle>Edit Group</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <Label htmlFor="md-group-title">title</Label>
+              <Label htmlFor="md-group-title">Title</Label>
               <Input
                 id="md-group-title"
                 value={editGroupLabel}
@@ -1324,7 +1326,7 @@ function AfterGrid({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="md-group-desc">description</Label>
+              <Label htmlFor="md-group-desc">Description</Label>
               <Input
                 id="md-group-desc"
                 value={editGroupDesc}
@@ -1334,7 +1336,7 @@ function AfterGrid({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="md-group-icon">icon (material)</Label>
+                <Label htmlFor="md-group-icon">Icon (Material)</Label>
                 <Input
                   id="md-group-icon"
                   value={editGroupIcon}
@@ -1343,7 +1345,7 @@ function AfterGrid({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="md-group-emoji">emoji</Label>
+                <Label htmlFor="md-group-emoji">Emoji</Label>
                 <Input
                   id="md-group-emoji"
                   value={editGroupEmoji}
@@ -1355,67 +1357,133 @@ function AfterGrid({
           </div>
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setEditingGroupId(null)}>
-              cancel
+              Cancel
             </Button>
             <Button size="sm" onClick={saveEditGroupModal}>
-              save
+              Save
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={tabSettingsOpen} onOpenChange={setTabSettingsOpen}>
-        <DialogContent className="frosted border-white/15 text-foreground sm:max-w-md">
+        <DialogContent
+          aria-describedby={undefined}
+          className="frosted border-white/15 text-foreground sm:max-w-md"
+        >
           <DialogHeader>
-            <DialogTitle>group tab bar settings</DialogTitle>
-            <DialogDescription>
-              choose how home link group tabs are styled and displayed.
-            </DialogDescription>
+            <DialogTitle>Edit Link View</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="space-y-1.5">
-              <Label>tab style</Label>
-              <div>
-                <ShowcaseSegmentedControl
-                  label="Group tab style"
-                  value={viewConfig.groupTabStyle}
-                  onValueChange={(value) => onChangeViewConfig({ groupTabStyle: value })}
-                  options={GROUP_TAB_OPTIONS}
-                />
-              </div>
-            </div>
-            {viewConfig.groupTabStyle !== "hidden" && viewConfig.groupTabStyle !== "icon-only" && (
+          <div className="space-y-5 py-2">
+            {/* Group Bar section */}
+            <div className="space-y-3">
+              <h4 className="text-xs font-medium text-white/55">Group Bar</h4>
               <div className="space-y-1.5">
-                <Label>tab content</Label>
+                <Label>Tab Style</Label>
                 <div>
                   <ShowcaseSegmentedControl
-                    label="Group tab content"
-                    value={viewConfig.groupTabContent}
-                    onValueChange={(value) => onChangeViewConfig({ groupTabContent: value })}
-                    options={GROUP_TAB_CONTENT_OPTIONS}
+                    label="Group tab style"
+                    value={viewConfig.groupTabStyle}
+                    onValueChange={(value) => onChangeViewConfig({ groupTabStyle: value })}
+                    options={GROUP_TAB_OPTIONS}
                   />
                 </div>
               </div>
-            )}
-            {viewConfig.groupTabStyle !== "hidden" &&
-              (viewConfig.groupTabStyle === "icon-only" ||
-                viewConfig.groupTabContent === "icon-label") && (
+              {viewConfig.groupTabStyle !== "hidden" && viewConfig.groupTabStyle !== "icon-only" && (
                 <div className="space-y-1.5">
-                  <Label>icon style</Label>
+                  <Label>Tab Content</Label>
                   <div>
                     <ShowcaseSegmentedControl
-                      label="Group icon style"
-                      value={viewConfig.groupIconKind}
-                      onValueChange={(value) => onChangeViewConfig({ groupIconKind: value })}
-                      options={GROUP_ICON_KIND_OPTIONS}
+                      label="Group tab content"
+                      value={viewConfig.groupTabContent}
+                      onValueChange={(value) => onChangeViewConfig({ groupTabContent: value })}
+                      options={GROUP_TAB_CONTENT_OPTIONS}
                     />
                   </div>
                 </div>
               )}
+              {viewConfig.groupTabStyle !== "hidden" &&
+                (viewConfig.groupTabStyle === "icon-only" ||
+                  viewConfig.groupTabContent === "icon-label") && (
+                  <div className="space-y-1.5">
+                    <Label>Icon Style</Label>
+                    <div>
+                      <ShowcaseSegmentedControl
+                        label="Group icon style"
+                        value={viewConfig.groupIconKind}
+                        onValueChange={(value) => onChangeViewConfig({ groupIconKind: value })}
+                        options={GROUP_ICON_KIND_OPTIONS}
+                      />
+                    </div>
+                  </div>
+                )}
+            </div>
+
+            {/* Tiles section */}
+            <div className="space-y-3 border-t border-white/10 pt-4">
+              <h4 className="text-xs font-medium text-white/55">Tiles</h4>
+              <div className="space-y-1.5">
+                <Label>Default Link Tile</Label>
+                <div>
+                  <ShowcaseSegmentedControl
+                    label="Default link tile style"
+                    value={tileStyle}
+                    onValueChange={onChangeTileStyle}
+                    options={[
+                      { value: "compact", label: "compact" },
+                      { value: "default", label: "default" },
+                    ]}
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label>Grid Gap</Label>
+                  <span className="font-mono text-xs text-white/55">{viewConfig.gridGapPx}px</span>
+                </div>
+                <Slider
+                  min={4}
+                  max={24}
+                  step={2}
+                  value={[viewConfig.gridGapPx]}
+                  onValueChange={([value]) => {
+                    if (typeof value === "number") onChangeViewConfig({ gridGapPx: value });
+                  }}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Carousel Direction</Label>
+                <div>
+                  <ShowcaseSegmentedControl
+                    label="Carousel direction"
+                    value={viewConfig.carouselDirection}
+                    onValueChange={(value) => onChangeViewConfig({ carouselDirection: value })}
+                    options={[
+                      { value: "horizontal", label: "horizontal" },
+                      { value: "vertical", label: "vertical" },
+                    ]}
+                  />
+                </div>
+              </div>
+              {tileStyle !== "default" && (
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <Label htmlFor="md-edit-view-three-rows" className="cursor-pointer">
+                    Compact 3-Row Stack (Hidden Labels)
+                  </Label>
+                  <Switch
+                    id="md-edit-view-three-rows"
+                    checked={viewConfig.threeRowsIconOnly}
+                    onCheckedChange={(checked) =>
+                      onChangeViewConfig({ threeRowsIconOnly: checked })
+                    }
+                  />
+                </div>
+              )}
+            </div>
           </div>
           <DialogFooter>
             <Button size="sm" onClick={() => setTabSettingsOpen(false)}>
-              done
+              Done
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1508,6 +1576,7 @@ export default function BetterLinkTilesProposalPage() {
           >
             <AfterGrid
               tileStyle={tileStyle}
+              onChangeTileStyle={setTileStyle}
               config={config}
               viewConfig={viewConfig}
               onChangeViewConfig={patchViewConfig}
@@ -1539,6 +1608,7 @@ export default function BetterLinkTilesProposalPage() {
             >
               <AfterGrid
               tileStyle={tileStyle}
+              onChangeTileStyle={setTileStyle}
               config={config}
               viewConfig={viewConfig}
               onChangeViewConfig={patchViewConfig}
@@ -1641,7 +1711,9 @@ export default function BetterLinkTilesProposalPage() {
               <li>• Non-passive wheel lock while hovering the carousel; horizontal swipe latches to 1 group max (<code>25ms</code> release), vertical scroll scales 1 or 2 pages by swipe size.</li>
               <li>• Live-reordering drag-and-drop where neighboring tiles slide apart to make room.</li>
               <li>• <code>previous page</code> / <code>next page</code> drop zones above and below the grid, plus group tab drop targets.</li>
-              <li>• Global <code>edit mode</code> shows an iOS-style curved bottom-right corner arc on compact folders to drag-resize between <code>1×1</code>, <code>wide</code>, and <code>2×2</code>.</li>
+              <li>• Global <code>edit mode</code> shows an iOS-style curved bottom-right corner arc on compact folders and link tiles to drag-resize between <code>1×1</code>, <code>wide</code>, and <code>2×2</code> (or <code>compact</code> / <code>default</code>).</li>
+              <li>• The <code>Edit Link</code> modal&apos;s <code>Preview (Editing)</code> section also shows the live corner drag handle so tile size and label visibility can be adjusted right inside the modal.</li>
+              <li>• Hover edit icon badge appears in a frosted circle (bottom-right of icon in <code>compact</code>, beside label in <code>default</code>).</li>
               <li>• Right-click on any tile opens the edit modal to test title wrapping, group moves, and status dots live.</li>
             </ul>
           </div>
@@ -1653,7 +1725,7 @@ export default function BetterLinkTilesProposalPage() {
           to-do
         </h2>
         <ul className="space-y-1 text-xs text-neutral-500 dark:text-neutral-400">
-          <li>• Integrate the real production modals and dialogs into this proposal (edit link tile dialog, edit group dialog, folder editing, and tab bar settings).</li>
+          <li>• Integrate remaining production modals and dialogs into this proposal (edit group dialog, folder editing, and tab bar settings; edit link modal now uses production <code>LinkDetailsForm</code>).</li>
           <li>• Figure out customizable scroll sensitivity for carousel/group swiping (maybe under <code>Settings → General → Accessibility</code>).</li>
         </ul>
       </section>

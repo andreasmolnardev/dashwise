@@ -64,6 +64,7 @@ export function LinkTileVariantB({
   labelHidden = false,
   onToggleLabelHidden,
   onEdit,
+  alwaysShowControls = false,
 }: {
   link: LinkType;
   monitoringDetails: MonitoringDetails;
@@ -75,6 +76,7 @@ export function LinkTileVariantB({
   labelHidden?: boolean;
   onToggleLabelHidden?: () => void;
   onEdit?: () => void;
+  alwaysShowControls?: boolean;
 }) {
   const [defaultSlim, setDefaultSlim] = useState(false);
   const title = link.title || link.name || link.url || "";
@@ -165,7 +167,11 @@ export function LinkTileVariantB({
           e.preventDefault();
           e.stopPropagation();
         }}
-        className="absolute bottom-0 right-0 z-20 flex h-5 w-5 cursor-nwse-resize items-end justify-end p-[2px] text-white/75 opacity-0 scale-75 translate-x-1 translate-y-1 transition-[opacity,transform,color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-100 group-hover:scale-100 group-hover:translate-x-0 group-hover:translate-y-0 hover:text-white"
+        className={`absolute bottom-0 right-0 z-20 flex h-5 w-5 cursor-nwse-resize items-end justify-end p-[2px] text-white/75 transition-[opacity,transform,color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-white ${
+          alwaysShowControls
+            ? "scale-100 translate-x-0 translate-y-0 opacity-100"
+            : "opacity-0 scale-75 translate-x-1 translate-y-1 group-hover:opacity-100 group-hover:scale-100 group-hover:translate-x-0 group-hover:translate-y-0"
+        }`}
       >
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
           <path
@@ -176,6 +182,32 @@ export function LinkTileVariantB({
           />
         </svg>
       </span>
+    ) : null;
+
+  const editCircleButton =
+    onEdit && !(editMode && style !== "default") ? (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onEdit();
+        }}
+        title="Edit link"
+        aria-label={`Edit ${title}`}
+        className={
+          style === "default"
+            ? "frosted absolute bottom-2 right-2 z-10 flex h-7 w-7 items-center justify-center rounded-full text-white/80 opacity-0 shadow-sm transition-all duration-150 group-hover:opacity-100 hover:text-white"
+            : "frosted absolute -bottom-1 -right-1 z-10 flex h-5 w-5 items-center justify-center rounded-full text-white/85 opacity-0 shadow-sm transition-all duration-150 group-hover:opacity-100 hover:text-white"
+        }
+      >
+        <Icon
+          icon="fa6-solid:pen-to-square"
+          width={style === "default" ? 13 : 10}
+          height={style === "default" ? 13 : 10}
+          className="block"
+        />
+      </button>
     ) : null;
 
   if (style === "default") {
@@ -200,6 +232,7 @@ export function LinkTileVariantB({
         }`}
       >
         {badge}
+        {editCircleButton}
         {tileResizeHandle}
         {link.iconUrl ? (
           <div
@@ -245,7 +278,9 @@ export function LinkTileVariantB({
                 }}
                 aria-label={`Hide label for ${title}`}
                 title={`Hide label for ${title}`}
-                className="absolute left-full top-1/2 ml-0.5 flex h-4 w-4 -translate-y-1/2 items-center justify-center rounded-md bg-transparent text-white/60 opacity-0 transition-all duration-150 group-hover:opacity-100 hover:bg-white/10 hover:text-white"
+                className={`absolute left-full top-1/2 ml-0.5 flex h-4 w-4 -translate-y-1/2 items-center justify-center rounded-md bg-transparent text-white/60 transition-all duration-150 hover:bg-white/10 hover:text-white ${
+                  alwaysShowControls ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                }`}
               >
                 <EyeOff className="h-3 w-3" />
               </button>
@@ -265,7 +300,9 @@ export function LinkTileVariantB({
               }}
               aria-label={`Show label for ${title}`}
               title={`Show label for ${title}`}
-              className="absolute bottom-1 left-1/2 z-20 flex h-4 w-4 -translate-x-1/2 items-center justify-center rounded-md bg-transparent text-white/75 opacity-0 transition-all duration-150 group-hover:opacity-100 hover:bg-white/15 hover:text-white"
+              className={`absolute bottom-1 left-1/2 z-20 flex h-4 w-4 -translate-x-1/2 items-center justify-center rounded-md bg-transparent text-white/75 transition-all duration-150 hover:bg-white/15 hover:text-white ${
+                alwaysShowControls ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+              }`}
             >
               <Eye className="h-3 w-3" />
             </button>
@@ -291,6 +328,7 @@ export function LinkTileVariantB({
     >
       <div className="relative h-16 w-16 shrink-0">
         {badge}
+        {editCircleButton}
         <div
           style={{ borderRadius: `${config.radiusPx}px` }}
           className="flex h-full w-full items-center justify-center overflow-hidden frosted shadow-sm"
@@ -333,7 +371,9 @@ export function LinkTileVariantB({
               }}
               aria-label={`Show label for ${title}`}
               title={`Show label for ${title}`}
-              className="absolute bottom-0.5 left-1/2 z-20 flex h-4 w-4 -translate-x-1/2 items-center justify-center rounded-md bg-transparent text-white/75 opacity-0 transition-all duration-150 group-hover:opacity-100 hover:bg-white/15 hover:text-white"
+              className={`absolute bottom-0.5 left-1/2 z-20 flex h-4 w-4 -translate-x-1/2 items-center justify-center rounded-md bg-transparent text-white/75 transition-all duration-150 hover:bg-white/15 hover:text-white ${
+                alwaysShowControls ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+              }`}
             >
               <Eye className="h-3 w-3" />
             </button>
@@ -358,7 +398,9 @@ export function LinkTileVariantB({
                   }}
                   aria-label={`Hide label for ${title}`}
                   title={`Hide label for ${title}`}
-                  className="absolute left-full top-1/2 ml-0.5 flex h-3.5 w-3.5 -translate-y-1/2 items-center justify-center rounded bg-transparent text-white/60 opacity-0 transition-all duration-150 group-hover:opacity-100 hover:bg-white/10 hover:text-white"
+                  className={`absolute left-full top-1/2 ml-0.5 flex h-3.5 w-3.5 -translate-y-1/2 items-center justify-center rounded bg-transparent text-white/60 transition-all duration-150 hover:bg-white/10 hover:text-white ${
+                    alwaysShowControls ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                  }`}
                 >
                   <EyeOff className="h-2.5 w-2.5" />
                 </button>
