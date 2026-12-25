@@ -19,15 +19,10 @@ const navItems = [
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
   const pathname = useLocation().pathname;
-  const activeBgRef = useRef<HTMLDivElement | null>(null);
+  const selectedRef = useRef<HTMLAnchorElement | null>(null);
 
   useEffect(() => {
-    const activeEl = document.querySelector<HTMLElement>(`.settings-label-div[data-href="${pathname}"]`);
-    if (activeEl && activeBgRef.current) {
-      const { offsetTop, offsetHeight } = activeEl;
-      activeBgRef.current.style.top = offsetTop + "px";
-      activeBgRef.current.style.height = offsetHeight + "px";
-    }
+    selectedRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [pathname]);
 
   return (
@@ -37,33 +32,29 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
 
         <div className="relative flex flex-col h-[calc(100%-35px)] justify-between py-4">
           <div className="space-y-1">
-            <div
-              ref={activeBgRef}
-              className="frosted-lite-control-active absolute left-0 w-[95%] rounded-md transition-all duration-300"
-              style={{ zIndex: 0 }}
-            />
-
-            {navItems.map((item) => (
-              <Link key={item.href} to={item.href} className="block group">
-                <div
-                  className={`flex items-center space-x-2 p-2 settings-label-div round-md relative ${pathname === item.href ? "font-bold" : ""
-                    }`}
-                  data-href={item.href}
+            {navItems.map((item) => {
+              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.href}
+                  ref={active ? selectedRef : undefined}
+                  to={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className="block group w-[95%] rounded-md transition-colors aria-[current=page]:frosted-lite-control-active aria-[current=page]:font-bold"
                 >
-                  <FontAwesomeIcon icon={item.icon} className="text-lg group-hover:text-(--primary)" />
-                  <Label>{item.label}</Label>
-                </div>
-              </Link>
-            ))}
+                  <div className="flex items-center space-x-2 p-2 settings-label-div rounded-md relative">
+                    <FontAwesomeIcon icon={item.icon} className="text-lg group-hover:text-(--primary)" />
+                    <Label className="cursor-pointer">{item.label}</Label>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
 
-          <Link key="/home" to="/home" className="block group">
-            <div
-              className={`flex items-center space-x-2 p-2 settings-label-div round-md relative`}
-              data-href="/home"
-            >
-              <FontAwesomeIcon icon={faCircleXmark} className=" group-hover:text-(--primary)"/>
-              <Label>Close</Label>
+          <Link key="/home" to="/home" className="block group w-[95%] rounded-md">
+            <div className="flex items-center space-x-2 p-2 settings-label-div rounded-md relative">
+              <FontAwesomeIcon icon={faCircleXmark} className="group-hover:text-(--primary)"/>
+              <Label className="cursor-pointer">Close</Label>
             </div>
           </Link>
         </div>

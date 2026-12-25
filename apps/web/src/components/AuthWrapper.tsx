@@ -161,8 +161,8 @@ export default function AuthWrapper({ children }: AuthWrapperProps) {
       <div
         className={cn("min-h-screen overflow-hidden overscroll-none")}
         style={{
-          backdropFilter: `blur(${blur}px) brightness(${appliedBrightness}%)`,
-          WebkitBackdropFilter: `blur(${blur}px) brightness(${appliedBrightness}%)`,
+          backdropFilter: `var(--wallpaper-preview, blur(${blur}px) brightness(${appliedBrightness}%))`,
+          WebkitBackdropFilter: `var(--wallpaper-preview, blur(${blur}px) brightness(${appliedBrightness}%))`,
         }}
     >
         <ActivityProvider>

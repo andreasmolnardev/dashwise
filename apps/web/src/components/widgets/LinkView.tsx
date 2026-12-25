@@ -19,7 +19,11 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Icon } from "@iconify-icon/react";
-import { MoreHorizontal } from "lucide-react";
+import { MoreHorizontal, Settings } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
+import type { JsonValue, LinkViewPreferences } from "@dashwise/types/sdk";
 import { PopoverClose } from "@radix-ui/react-popover";
 import { Button } from "../ui/button";
 import {
@@ -222,7 +226,27 @@ function SortableGroup({ id, children, className }: { id: string; children: Reac
 }
 
 export default function LinkView({ links = [], tabStyle = "default", linkTileStyle: tileStyleOverride }: { links?: LinkType[]; tabStyle?: string; linkTileStyle?: string }) {
-  const { token, user, withAuth } = useAuth();
+  const { token, user, withAuth, updateUserProperty } = useAuth();
+  const linkViewPrefs: LinkViewPreferences = user?.linkViewPreferences ?? {};
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "error">(() =>
+    links.length > 0 || (readCachedHomeLinks(user?.id)?.length ?? 0) > 0 ? "ready" : "loading",
+  );
+  const [editViewOpen, setEditViewOpen] = useState(false);
+  const [editingGroupMeta, setEditingGroupMeta] = useState<string | null>(null);
+  const [editGroupTitle, setEditGroupTitle] = useState("");
+  const [editGroupDesc, setEditGroupDesc] = useState("");
+  const [editGroupIcon, setEditGroupIcon] = useState("");
+  const [groupIconPickerOpen, setGroupIconPickerOpen] = useState(false);
+
+  const patchLinkViewPrefs = React.useCallback(
+    async (patch: Partial<LinkViewPreferences>) => {
+      await updateUserProperty("linkViewPreferences", {
+        ...(user?.linkViewPreferences ?? {}),
+        ...patch,
+      } as unknown as JsonValue);
+    },
+    [updateUserProperty, user?.linkViewPreferences],
+  );
   const location = useLocation();
   const navigate = useNavigate();
   const [viewportWidth, setViewportWidth] = useState(() =>
@@ -232,9 +256,10 @@ export default function LinkView({ links = [], tabStyle = "default", linkTileSty
   const isTouchScreen = typeof window !== "undefined" &&
     ("ontouchstart" in window || navigator.maxTouchPoints > 0);
   const dragDisabled = isMobile || isTouchScreen;
+  const effectiveDefaultStyle = linkViewPrefs.defaultTileStyle ?? user?.appearancePreferences?.linkTileStyle;
   const linkTileStyle: LinkTileStyle = tileStyleOverride === "default" || tileStyleOverride === "compact" || tileStyleOverride === "icon-only"
     ? tileStyleOverride
-    : user?.appearancePreferences?.linkTileStyle === "compact" ? "compact" : "default";
+    : effectiveDefaultStyle === "compact" ? "compact" : "default";
   const isCompact = linkTileStyle !== "default";
   const [localLinks, setLocalLinks] = useState<LinkType[]>(() => {
     if (links.length > 0) return links;
@@ -259,28 +284,32 @@ export default function LinkView({ links = [], tabStyle = "default", linkTileSty
     setFolderPreviewRev((value) => value + 1);
   }, []);
 
+  const refreshHomeLinks = React.useCallback(async () => {
+    setLoadState((prev) => (prev === "ready" ? prev : "loading"));
+    try {
+      const [data, groups] = await Promise.all([
+        withAuth((auth) => getHomeLinksAction(auth)),
+        withAuth((auth) => getHomeLinkGroupsAction(auth)).catch(() => null),
+      ]);
+      if (Array.isArray(data)) {
+        const nextLinks = data as LinkType[];
+        setLocalLinks(nextLinks);
+        writeCachedHomeLinks(user?.id, nextLinks);
+      }
+      if (Array.isArray(groups)) {
+        setHomeGroups(groups.filter((group): group is string => typeof group === "string"));
+      }
+      setLoadState("ready");
+    } catch (err) {
+      console.error("Failed to fetch home links:", err);
+      setLoadState("error");
+    }
+  }, [user?.id, withAuth]);
+
   useEffect(() => {
     setLocalLinks(readCachedHomeLinks(user?.id) ?? links);
-
-    const fetchLinks = async () => {
-      try {
-        const [data, groups] = await Promise.all([
-          withAuth((auth) => getHomeLinksAction(auth)),
-          withAuth((auth) => getHomeLinkGroupsAction(auth)).catch(() => null),
-        ]);
-        if (Array.isArray(data)) {
-          const nextLinks = data as LinkType[];
-          setLocalLinks(nextLinks);
-          writeCachedHomeLinks(user?.id, nextLinks);
-        }
-        if (Array.isArray(groups)) setHomeGroups(groups.filter((group): group is string => typeof group === "string"));
-      } catch (err) {
-        console.error("Failed to fetch home links:", err);
-      }
-    };
-
-    fetchLinks();
-  }, [user?.id, withAuth]);
+    void refreshHomeLinks();
+  }, [user?.id, refreshHomeLinks]);
 
   useEffect(() => {
     const updateViewportWidth = () => setViewportWidth(window.innerWidth);
@@ -435,23 +464,6 @@ export default function LinkView({ links = [], tabStyle = "default", linkTileSty
       clearInterval(id);
     };
   }, [fetchMonitoringStatuses]);
-
-  const refreshHomeLinks = React.useCallback(async () => {
-    try {
-      const [data, groups] = await Promise.all([
-        withAuth((auth) => getHomeLinksAction(auth)),
-        withAuth((auth) => getHomeLinkGroupsAction(auth)).catch(() => null),
-      ]);
-      if (Array.isArray(data)) {
-        const nextLinks = data as LinkType[];
-        setLocalLinks(nextLinks);
-        writeCachedHomeLinks(user?.id, nextLinks);
-      }
-      if (Array.isArray(groups)) setHomeGroups(groups.filter((group): group is string => typeof group === "string"));
-    } catch (err) {
-      console.error("Failed to refresh home links:", err);
-    }
-  }, [user?.id, withAuth]);
 
   const openGroupAction = (type: "rename" | "delete", name: string) => {
     setGroupAction({ type, name });
@@ -780,6 +792,15 @@ export default function LinkView({ links = [], tabStyle = "default", linkTileSty
           )}
           </SortableContext>
           </DndContext>
+          <button
+            type="button"
+            onClick={() => setEditViewOpen(true)}
+            aria-label="Edit Link View"
+            title="Edit Link View"
+            className="ml-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-white/50 transition-colors hover:bg-white/10 hover:text-white"
+          >
+            <Settings className="h-4 w-4" />
+          </button>
         </div>
       )}
 
@@ -821,7 +842,22 @@ export default function LinkView({ links = [], tabStyle = "default", linkTileSty
         </DragOverlay>
       </DndContext>
 
-      {items.length === 0 && (
+      {items.length === 0 && loadState === "error" && (
+        <Empty className="frosted w-full">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Icon icon="fa6-solid:triangle-exclamation" />
+            </EmptyMedia>
+            <EmptyTitle>Failed to load links</EmptyTitle>
+            <EmptyDescription>Could not reach the server. Check your connection and try again.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button onClick={() => void refreshHomeLinks()}>Retry</Button>
+          </EmptyContent>
+        </Empty>
+      )}
+
+      {items.length === 0 && loadState !== "error" && (
         <Empty className="frosted w-full">
           <EmptyHeader>
             <EmptyMedia variant="icon">
@@ -835,6 +871,261 @@ export default function LinkView({ links = [], tabStyle = "default", linkTileSty
           </EmptyContent>
         </Empty>
       )}
+
+      <Dialog open={editViewOpen} onOpenChange={setEditViewOpen}>
+        <DialogContent
+          aria-describedby={undefined}
+          className="frosted border-white/15 text-foreground sm:max-w-md"
+        >
+          <DialogHeader>
+            <DialogTitle>Edit Link View</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-5 py-2">
+            <div className="space-y-3">
+              <h4 className="text-xs font-medium text-white/55">Group Bar</h4>
+              <div className="space-y-1.5">
+                <Label>Tab Style</Label>
+                <div className="flex flex-wrap gap-1">
+                  {(
+                    [
+                      ["sliding-pill", "pill"],
+                      ["secondary-pill", "secondary"],
+                      ["tab-switcher", "frosted"],
+                      ["underline", "underline"],
+                      ["icon-only", "icons"],
+                      ["hidden", "hidden"],
+                    ] as const
+                  ).map(([val, lbl]) => (
+                    <Button
+                      key={val}
+                      type="button"
+                      size="sm"
+                      variant={(linkViewPrefs.tabStyle ?? "sliding-pill") === val ? "secondary" : "ghost"}
+                      onClick={() => void patchLinkViewPrefs({ tabStyle: val })}
+                      className="h-7 px-2.5 text-xs"
+                    >
+                      {lbl}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+              {linkViewPrefs.tabStyle !== "hidden" && linkViewPrefs.tabStyle !== "icon-only" && (
+                <div className="space-y-1.5">
+                  <Label>Tab Content</Label>
+                  <div className="flex gap-1">
+                    {(
+                      [
+                        ["label", "label"],
+                        ["icon-label", "icon + label"],
+                      ] as const
+                    ).map(([val, lbl]) => (
+                      <Button
+                        key={val}
+                        type="button"
+                        size="sm"
+                        variant={(linkViewPrefs.tabContent ?? "label") === val ? "secondary" : "ghost"}
+                        onClick={() => void patchLinkViewPrefs({ tabContent: val })}
+                        className="h-7 px-2.5 text-xs"
+                      >
+                        {lbl}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {linkViewPrefs.tabStyle !== "hidden" &&
+                (linkViewPrefs.tabStyle === "icon-only" || linkViewPrefs.tabContent === "icon-label") && (
+                  <div className="space-y-1.5">
+                    <Label>Icon Style</Label>
+                    <div className="flex gap-1">
+                      {(
+                        [
+                          ["material", "icons"],
+                          ["emoji", "emojis"],
+                        ] as const
+                      ).map(([val, lbl]) => (
+                        <Button
+                          key={val}
+                          type="button"
+                          size="sm"
+                          variant={(linkViewPrefs.iconKind ?? "material") === val ? "secondary" : "ghost"}
+                          onClick={() => void patchLinkViewPrefs({ iconKind: val })}
+                          className="h-7 px-2.5 text-xs"
+                        >
+                          {lbl}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+            </div>
+
+            <div className="space-y-3 border-t border-white/10 pt-4">
+              <h4 className="text-xs font-medium text-white/55">Tiles</h4>
+              <div className="space-y-1.5">
+                <Label>Default Link Tile</Label>
+                <div className="flex gap-1">
+                  {(["compact", "default"] as const).map((val) => (
+                    <Button
+                      key={val}
+                      type="button"
+                      size="sm"
+                      variant={linkTileStyle === val ? "secondary" : "ghost"}
+                      onClick={() => void patchLinkViewPrefs({ defaultTileStyle: val })}
+                      className="h-7 px-2.5 text-xs"
+                    >
+                      {val}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label>Grid Gap</Label>
+                  <span className="font-mono text-xs text-white/55">
+                    {linkViewPrefs.gridGapPx ?? 8}px
+                  </span>
+                </div>
+                <Slider
+                  min={4}
+                  max={24}
+                  step={2}
+                  value={[linkViewPrefs.gridGapPx ?? 8]}
+                  onValueCommit={([value]) => {
+                    if (typeof value === "number") void patchLinkViewPrefs({ gridGapPx: value });
+                  }}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Carousel Direction</Label>
+                <div className="flex gap-1">
+                  {(["horizontal", "vertical"] as const).map((val) => (
+                    <Button
+                      key={val}
+                      type="button"
+                      size="sm"
+                      variant={(linkViewPrefs.carouselDirection ?? "horizontal") === val ? "secondary" : "ghost"}
+                      onClick={() => void patchLinkViewPrefs({ carouselDirection: val })}
+                      className="h-7 px-2.5 text-xs"
+                    >
+                      {val}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+              {linkTileStyle !== "default" && (
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <Label htmlFor="lv-three-rows" className="cursor-pointer">
+                    Compact 3-Row Stack (Hidden Labels)
+                  </Label>
+                  <Switch
+                    id="lv-three-rows"
+                    checked={Boolean(linkViewPrefs.threeRowsIconOnly)}
+                    onCheckedChange={(checked) =>
+                      void patchLinkViewPrefs({ threeRowsIconOnly: checked })
+                    }
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+          <DialogFooter>
+            <Button size="sm" onClick={() => setEditViewOpen(false)}>
+              Done
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={editingGroupMeta !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditingGroupMeta(null);
+        }}
+      >
+        <DialogContent
+          aria-describedby={undefined}
+          className="frosted border-white/15 text-foreground sm:max-w-md"
+        >
+          <DialogHeader>
+            <DialogTitle>Edit Group</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="lv-group-title">Title</Label>
+              <Input
+                id="lv-group-title"
+                value={editGroupTitle}
+                onChange={(e) => setEditGroupTitle(e.target.value)}
+                placeholder="Infrastructure"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="lv-group-desc">Description</Label>
+              <Input
+                id="lv-group-desc"
+                value={editGroupDesc}
+                onChange={(e) => setEditGroupDesc(e.target.value)}
+                placeholder="Core servers, networking, and monitoring"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Icon</Label>
+              <Popover open={groupIconPickerOpen} onOpenChange={setGroupIconPickerOpen}>
+                <PopoverTrigger asChild>
+                  <Button type="button" variant="outline" size="sm" className="frosted gap-2">
+                    {editGroupIcon ? (
+                      <AppIcon
+                        source={editGroupIcon}
+                        alt={editGroupTitle || "Group icon"}
+                        className="h-4 w-4 shrink-0"
+                        imageClassName="object-contain"
+                      />
+                    ) : (
+                      <Icon icon="fa6-solid:layer-group" />
+                    )}
+                    <span>{editGroupIcon ? "Change icon" : "Choose icon"}</span>
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="frosted text-foreground">
+                  <Suspense fallback={<p className="text-xs text-muted-foreground">Loading picker…</p>}>
+                    <IconPickerComponent
+                      onSelect={(iconObj) => {
+                        setEditGroupIcon(iconObj?.url ?? "");
+                        setGroupIconPickerOpen(false);
+                      }}
+                    />
+                  </Suspense>
+                </PopoverContent>
+              </Popover>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={() => setEditingGroupMeta(null)}>
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              onClick={async () => {
+                if (!editingGroupMeta) return;
+                await patchLinkViewPrefs({
+                  groupMeta: {
+                    ...(linkViewPrefs.groupMeta ?? {}),
+                    [editingGroupMeta]: {
+                      label: editGroupTitle.trim() || editingGroupMeta,
+                      description: editGroupDesc.trim(),
+                      icon: editGroupIcon,
+                    },
+                  },
+                });
+                setEditingGroupMeta(null);
+              }}
+            >
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
         <DialogContent className="frosted text-foreground max-w-2xl">

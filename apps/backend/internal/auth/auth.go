@@ -1325,7 +1325,7 @@ func isGeneratedWallpaperPath(path string) bool {
 
 func (s *Store) UpdateUserProperty(ctx context.Context, userID, propertyName string, value any) (User, error) {
 	switch propertyName {
-	case "appearancePreferences", "localizationPreferences", "screensaverPreferences", "searchPreferences", "newsPreferences", "global":
+	case "appearancePreferences", "localizationPreferences", "screensaverPreferences", "searchPreferences", "newsPreferences", "linkViewPreferences", "accessibilityPreferences", "global":
 	default:
 		return User{}, fmt.Errorf("%w: property %q cannot be changed", ErrInvalidInput, propertyName)
 	}
